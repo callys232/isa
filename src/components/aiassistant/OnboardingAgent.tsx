@@ -32,7 +32,7 @@ const TOURS: Record<string, TourStep[]> = {
     { icon:"📋", title:"View Listing Details",  desc:"Click any listing for full details — price, seller rating, delivery options, and direct contact.",               action:{ label:"Open Marketplace",   href:"/marketplace" } },
     { icon:"💰", title:"Escrow Payments",        desc:"ISA holds your payment until you confirm delivery. Funds released only when you're satisfied.",                  action: undefined },
     { icon:"✅", title:"Verified Sellers",        desc:"All sellers are identity-verified. Ratings and reviews from real buyers help you shop confidently.",             action: undefined },
-    { icon:"🛒", title:"Post Your Listing",       desc:"Premium users can post their own produce, seeds, or equipment for thousands of buyers across Nigeria.",          action:{ label:"Upgrade to Post",    href:"/premuim" } },
+    { icon:"🛒", title:"Post Your Listing",       desc:"Premium users can post their own produce, seeds, or equipment for thousands of buyers across Nigeria.",          action:{ label:"Upgrade to Post",    href:"/premium" } },
   ],
   dashboard: [
     { icon:"🗺️", title:"Select Your Farm",       desc:"Use the farm selector in the header to switch between your registered farms and plots.",                          action:{ label:"Open Dashboard",     href:"/dashboard" } },
@@ -44,8 +44,8 @@ const TOURS: Record<string, TourStep[]> = {
   ai: [
     { icon:"🌱", title:"Plant Advisor (Free)",   desc:"Enter your state, soil type, season & goal — get ranked crop recommendations with yield and revenue projections.", action:{ label:"Try Plant Advisor",  href:"/aiassistant" } },
     { icon:"🐛", title:"Pest Detector (Free)",   desc:"Describe your pest or disease symptoms. The AI identifies the issue and gives a treatment protocol.",             action:{ label:"Try Pest Detector",  href:"/aiassistant" } },
-    { icon:"📊", title:"Yield Predictor ⭐",     desc:"Model your expected harvest by entering seed quality, irrigation, and fertilizer inputs. Premium only.",           action:{ label:"Upgrade to Unlock",  href:"/premuim" } },
-    { icon:"📈", title:"Price Forecaster ⭐",    desc:"See 30/60/90-day price forecasts and the optimal selling window for any crop. Premium only.",                     action:{ label:"Upgrade to Unlock",  href:"/premuim" } },
+    { icon:"📊", title:"Yield Predictor ⭐",     desc:"Model your expected harvest by entering seed quality, irrigation, and fertilizer inputs. Premium only.",           action:{ label:"Upgrade to Unlock",  href:"/premium" } },
+    { icon:"📈", title:"Price Forecaster ⭐",    desc:"See 30/60/90-day price forecasts and the optimal selling window for any crop. Premium only.",                     action:{ label:"Upgrade to Unlock",  href:"/premium" } },
     { icon:"🌾", title:"Farm Intelligence",      desc:"Combined analysis — soil upload, crop rankings, pest alerts, equipment guide, and yield estimate in one report.", action:{ label:"Open AI Hub",        href:"/aiassistant" } },
   ],
   invoice: [
@@ -157,7 +157,7 @@ function resolve(input: string): BotCard {
     return {
       type:"text",
       text:"On the **Free plan** you can:\n\n✅ Farm Dashboard\n✅ Browse Marketplace\n✅ Plant Advisor AI\n✅ Pest Detector AI\n✅ Awareness Hub + Videos\n✅ Onboarding Guide\n\n🔒 Upgrade to Premium for Invoice, Schedule, Yield Predictor, Price Forecaster, and posting listings.",
-      links:[{ label:"View Premium Plans", href:"/premuim" }],
+      links:[{ label:"View Premium Plans", href:"/premium" }],
       quickReplies:["How do I register?","View pricing","Tour the Marketplace"],
     };
 
@@ -396,7 +396,7 @@ export default function OnboardingAgent() {
               <p className="text-xs text-amber-700 mb-3 leading-relaxed">
                 2 free AI agents + full browsing access. Upgrade to unlock invoicing, scheduling, and all AI tools.
               </p>
-              <Link href="/premuim"
+              <Link href="/premium"
                 className="flex items-center justify-center gap-1 w-full py-2 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all active:scale-95">
                 ⭐ Upgrade to Premium
               </Link>

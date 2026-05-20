@@ -1,11 +1,5 @@
+import { redirect } from "next/navigation";
 
-import Premuim from "../../components/premuim/premuim";
-
-const PremiumPage = () => {
-    return (
-        <div>
-            <Premuim />
-        </div>
-    );
-};
-export default PremiumPage;
+export default function PremuimRedirect() {
+  redirect("/premium");
+}

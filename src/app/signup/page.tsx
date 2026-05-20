@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import AnimatedBackground from "@/src/components/AnimatedBackground";
+import { useAuth } from "@/src/context/UserContext";
 
 const PLANS = [
   { id: "free",    label: "Free",    price: "₦0",      desc: "Basic AI advice, 5 invoices/mo",  badge: "" },
@@ -11,13 +13,15 @@ const PLANS = [
 ];
 
 export default function SignupPage() {
+  const router = useRouter();
+  const { setPlan, login } = useAuth();
   const [step, setStep]           = useState<1 | 2>(1);
   const [name, setName]           = useState("");
   const [email, setEmail]         = useState("");
   const [phone, setPhone]         = useState("");
   const [password, setPassword]   = useState("");
   const [confirm, setConfirm]     = useState("");
-  const [plan, setPlan]           = useState("free");
+  const [selectedPlan, setSelectedPlan] = useState("free");
   const [showPw, setShowPw]       = useState(false);
   const [agreed, setAgreed]       = useState(false);
   const [loading, setLoading]     = useState(false);
@@ -47,8 +51,14 @@ export default function SignupPage() {
     if (!agreed) { setErrors({ agreed: "Please accept the terms to continue." }); return; }
     setErrors({});
     setLoading(true);
-    // Wire to real backend here
-    setTimeout(() => setLoading(false), 1500);
+    // Wire to real backend here — for demo: set plan and redirect to onboarding
+    setTimeout(() => {
+      const resolvedPlan = selectedPlan === "free" ? "free" : "premium";
+      setPlan(resolvedPlan);
+      login({ name, email });
+      setLoading(false);
+      router.push("/account");
+    }, 1500);
   };
 
   return (
@@ -153,14 +163,14 @@ export default function SignupPage() {
 
               <div className="space-y-3">
                 {PLANS.map(p => (
-                  <label key={p.id} onClick={() => setPlan(p.id)}
+                  <label key={p.id} onClick={() => setSelectedPlan(p.id)}
                     className={`flex items-center gap-4 p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200
-                      ${plan === p.id
+                      ${selectedPlan === p.id
                         ? "border-green-500 bg-green-50 shadow-md"
                         : "border-gray-200 bg-white hover:border-green-300 hover:shadow-sm"}`}>
                     <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all
-                      ${plan === p.id ? "border-green-500 bg-green-500" : "border-gray-300"}`}>
-                      {plan === p.id && <div className="w-2 h-2 rounded-full bg-white" />}
+                      ${selectedPlan === p.id ? "border-green-500 bg-green-500" : "border-gray-300"}`}>
+                      {selectedPlan === p.id && <div className="w-2 h-2 rounded-full bg-white" />}
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">

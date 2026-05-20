@@ -1,17 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-const nigerianStates = [
-  'Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno',
-  'Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','FCT','Gombe','Imo',
-  'Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos',
-  'Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers',
-  'Sokoto','Taraba','Yobe','Zamfara',
-];
-
-const soilTypes = ['Sandy', 'Clay', 'Loamy', 'Silty', 'Peaty', 'Chalky'];
-const seasons = ['Harmattan (Nov–Feb)', 'Early Rains (Mar–May)', 'Peak Rains (Jun–Aug)', 'Late Rains (Sep–Oct)'];
+import { NIGERIAN_STATES as nigerianStates, SOIL_TYPES as soilTypes, GROWING_SEASONS as seasons } from "@/src/mocks/mockNigerianConstants";
 
 interface Advisory {
   topCrops: { name: string; emoji: string; score: number; reason: string }[];

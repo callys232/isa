@@ -1,17 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-const FEED = [
-  { id: 1, icon: "📄", text: "Invoice #ISA-2026-0003 marked as Overdue",         time: "2h ago",  color: "bg-red-500",    href: "/invoice" },
-  { id: 2, icon: "🌿", text: "AI Advisor: 3 crop recommendations generated",     time: "4h ago",  color: "bg-green-500",  href: "/ai-advisor" },
-  { id: 3, icon: "🛒", text: "New marketplace listing: Tomatoes — Lagos",         time: "5h ago",  color: "bg-amber-500",  href: "/marketplace" },
-  { id: 4, icon: "📡", text: "Sensor alert: Soil moisture low on Farm A",         time: "6h ago",  color: "bg-blue-500",   href: "/dashboard" },
-  { id: 5, icon: "💰", text: "Invoice #ISA-2026-0001 paid — ₦195,750 received",   time: "1d ago",  color: "bg-green-500",  href: "/invoice" },
-  { id: 6, icon: "🌦️", text: "Weather alert: Rain forecast for Kano weekend",    time: "1d ago",  color: "bg-sky-500",    href: "/ai-advisor" },
-  { id: 7, icon: "📰", text: "New awareness article: Agro market trends Q2",      time: "2d ago",  color: "bg-purple-500", href: "/awareness" },
-  { id: 8, icon: "🔬", text: "Pest alert: Fall Armyworm detected in SW states",   time: "2d ago",  color: "bg-red-500",    href: "/ai-advisor" },
-];
+import { mockActivityFeed as FEED } from "@/src/mocks/mockActivityFeed";
 
 export default function ActivityFeed() {
   const [visible, setVisible] = useState(5);

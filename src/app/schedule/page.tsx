@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useMemo } from "react";
 import { FarmTask, TaskStatus } from "@/src/types/schedule";
-import PlanGate from "@/src/components/ui/PlanGate";
+import { usePlan } from "@/src/context/UserContext";
+import GuestGate from "@/src/components/ui/GuestGate";
 import TaskCard from "@/src/components/schedule/TaskCard";
 import CalendarGrid from "@/src/components/schedule/CalendarGrid";
 import ScheduleStats from "@/src/components/schedule/ScheduleStats";
@@ -106,7 +108,10 @@ function fmt(d: Date) {
 
 type Tab = "calendar" | "tasks" | "done";
 
+const FREE_TASK_LIMIT = 5;
+
 export default function SchedulePage() {
+  const { isPremium } = usePlan();
   const [tasks, setTasks] = useState<FarmTask[]>(SEED);
   const [tab, setTab] = useState<Tab>("calendar");
   const [weekStart, setWeekStart] = useState(() => getMonday(new Date()));
@@ -159,12 +164,30 @@ export default function SchedulePage() {
   const STATUS_OPTIONS: (TaskStatus | "All")[] = ["All", "Pending", "In Progress", "Overdue"];
 
   return (
-    <PlanGate
-      require="premium"
-      feature="Farm Schedule"
-      description="Plan, assign, and track all your farm tasks — planting, irrigation, fertilising, pest control, and harvesting — with a weekly calendar and team assignments."
+    <GuestGate
+      feature="Farm Schedule & Task Manager"
+      tagline="Plan every farm activity with precision — planting windows, irrigation cycles, spray schedules, harvest dates, and team assignments."
+      emoji="📅"
+      benefits={[
+        "Calendar view of all upcoming farm tasks and deadlines",
+        "Assign tasks to team members with priority levels",
+        "Automated reminders based on weather and season",
+        "Track completion rates and farm productivity over time",
+        "Sync with AI advisor for season-optimised scheduling",
+      ]}
     >
     <div className="min-h-screen bg-gray-50">
+      {!isPremium && (
+        <div className="bg-amber-50 border-b border-amber-100 px-6 py-3 flex items-center justify-between">
+          <span className="text-sm text-amber-700 font-medium">
+            Free plan: {Math.min(tasks.length, FREE_TASK_LIMIT)} of {FREE_TASK_LIMIT} tasks used.
+            Upgrade for unlimited tasks, team assignments &amp; calendar sync.
+          </span>
+          <Link href="/premium" className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700 transition-all shrink-0">
+            Upgrade →
+          </Link>
+        </div>
+      )}
 
       {/* ── Hero ── */}
       <div className="relative bg-gradient-to-br from-green-700 via-emerald-600 to-teal-600 overflow-hidden">
@@ -397,6 +420,6 @@ export default function SchedulePage() {
         </>
       )}
     </div>
-    </PlanGate>
+    </GuestGate>
   );
 }

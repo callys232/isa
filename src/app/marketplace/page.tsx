@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { Listing, ListingCategory } from "@/src/types/marketplace";
 import { mockListings } from "@/src/mocks/mockMarketplace";
+import Link from "next/link";
 import MarketplaceHero from "@/src/components/marketplace/MarketplaceHero";
 import ListingGrid from "@/src/components/marketplace/ListingGrid";
 import ListingDetailModal from "@/src/components/marketplace/ListingDetailModal";
@@ -46,6 +47,28 @@ export default function MarketplacePage() {
         activeCategory={category}
         totalListings={mockListings.length}
       />
+
+      {/* Rental CTA Banner */}
+      <div className="bg-gradient-to-r from-indigo-700 via-violet-700 to-purple-700 py-4 px-6">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="text-center sm:text-left">
+            <p className="text-white font-extrabold text-base flex items-center gap-2 justify-center sm:justify-start">
+              🚜 NEW: Farm Equipment Rental & Logistics Hub
+            </p>
+            <p className="text-indigo-200 text-xs mt-0.5">
+              Rent tractors, drones, cold storage, trucks & more. Daily · Weekly · Monthly. Verified providers across 36 states.
+            </p>
+          </div>
+          <Link
+            href="/marketplace/rentals"
+            className="shrink-0 px-6 py-2.5 bg-white text-indigo-700 rounded-xl font-extrabold text-sm
+                       hover:bg-indigo-50 hover:shadow-lg hover:-translate-y-0.5 active:scale-95
+                       transition-all duration-200 shadow-md whitespace-nowrap"
+          >
+            Explore Rentals →
+          </Link>
+        </div>
+      </div>
 
       {/* Trust Bar */}
       <div className="bg-white border-b border-gray-100">

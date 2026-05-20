@@ -59,20 +59,17 @@ export default function Services() {
         <section
             id="services-section"
             aria-label="ISA Services"
-            className="relative overflow-hidden py-20 px-6 bg-gradient-to-b from-white via-gray-50 to-green-50"
+            className="relative overflow-hidden py-12 sm:py-16 px-4 sm:px-6 bg-gradient-to-b from-white via-gray-50 to-green-50"
         >
             <AnimatedBackground variant="green" density="light" opacity={0.07} />
 
             <div className="relative z-10">
             <div className="max-w-6xl mx-auto text-center mb-12">
-                <div className="inline-flex items-center gap-2 bg-green-100 text-green-700 text-xs font-bold px-4 py-1.5 rounded-full mb-4">
-                    🌾 Nigeria's Most Complete Agri-Tech Platform
-                </div>
-                <h2 className="text-4xl md:text-5xl font-extrabold mb-4 bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
-                    Everything Your Farm Needs
+                <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold mb-3 bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">
+                    One Platform. Every Farm Need.
                 </h2>
-                <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-                    From buying seeds to selling your harvest — ISA covers the full agricultural value chain with technology built for Nigerian farmers.
+                <p className="text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">
+                    From sourcing inputs to selling your harvest — ISA covers the full agricultural value chain with intelligent tools built for modern farmers.
                 </p>
             </div>
 

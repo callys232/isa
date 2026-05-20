@@ -73,7 +73,7 @@ export default function PricingCard() {
         </div>
       ))}
 
-      <Link href="/premuim"
+      <Link href="/premium"
         className="flex items-center justify-center gap-1.5 w-full py-2.5 mt-1
           bg-blue-600 text-white rounded-xl text-xs font-bold
           hover:bg-blue-700 hover:shadow-lg hover:-translate-y-0.5

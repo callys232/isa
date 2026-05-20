@@ -34,11 +34,11 @@ export default function MarketplaceHero({ onSearch, onCategory, activeCategory, 
           <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
           {totalListings} active listings across Nigeria
         </div>
-        <h1 className="text-4xl md:text-5xl font-extrabold text-white mb-3">
-          Nigeria's #1 Agri Marketplace
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white mb-3">
+          The Agri Marketplace Built for Modern Farmers
         </h1>
-        <p className="text-green-100 text-lg mb-8 max-w-2xl mx-auto">
-          Buy and sell crops, livestock, seeds, fertilizer, and farm equipment. Secure escrow payments. Verified sellers.
+        <p className="text-green-100 text-base sm:text-lg mb-6 max-w-2xl mx-auto">
+          Buy and sell crops, livestock, seeds, fertilizer, and farm equipment. Escrow-protected payments. Verified sellers. Nationwide delivery.
         </p>
 
         {/* Search Bar */}

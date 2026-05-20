@@ -386,7 +386,7 @@ export default function FloatingAdvisor() {
             <>
               {/* Suggestion bar */}
               <div className="bg-green-50 border-b border-green-100 px-3 py-1.5 flex gap-1.5 overflow-x-auto scrollbar-hide shrink-0">
-                {['Crop prices', 'What to plant', 'Pest help', 'Yield model', 'Weather'].map(s => (
+                {['Crop prices', 'What to plant', 'Rent a tractor', 'Pest help', 'Truck rental', 'Weather'].map(s => (
                   <button key={s} onClick={() => sendMessage(s)}
                     className="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white border border-green-200 text-green-700 hover:bg-green-600 hover:text-white hover:border-green-600 transition-all whitespace-nowrap shadow-sm">
                     {s}

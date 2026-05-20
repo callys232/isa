@@ -21,7 +21,7 @@ export default function UpgradeCard({ feature, highlightPlan = "pro" }: Props) {
           <div key={p.id} className={`rounded-2xl border-2 p-4 transition-all duration-150 ${p.color} ${highlightPlan===p.id?"ring-2 ring-offset-1 "+(p.id==="pro"?"ring-blue-400":"ring-purple-400"):""}`}>
             <div className="flex items-center justify-between mb-2"><div className="flex items-center gap-2"><span className="font-extrabold text-gray-800 text-sm">{p.label}</span>{p.badge&&<span className="text-[9px] font-extrabold bg-green-600 text-white px-1.5 py-0.5 rounded-full">{p.badge}</span>}</div><span className="font-extrabold text-gray-800 text-sm">{p.price}<span className="text-gray-400 text-[10px] font-normal">{p.period}</span></span></div>
             <ul className="space-y-1 mb-3">{p.features.map(f=><li key={f} className="flex items-center gap-1.5 text-[11px] text-gray-700"><span className="text-green-500 font-bold flex-shrink-0">✓</span>{f}</li>)}</ul>
-            <Link href="/premuim" className={`flex items-center justify-center w-full py-2 rounded-xl text-xs font-bold text-white transition-all active:scale-95 ${p.btnCls} shadow-sm`}>Get {p.label} →</Link>
+            <Link href="/premium" className={`flex items-center justify-center w-full py-2 rounded-xl text-xs font-bold text-white transition-all active:scale-95 ${p.btnCls} shadow-sm`}>Get {p.label} →</Link>
           </div>
         ))}
       </div>

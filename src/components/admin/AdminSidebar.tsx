@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-type AdminTab = "overview" | "users" | "activity" | "revenue" | "content" | "settings";
+type AdminTab = "overview" | "users" | "activity" | "revenue" | "content" | "rentals" | "settings";
 
 interface Props {
   active: AdminTab;
@@ -17,6 +17,7 @@ const NAV: { id: AdminTab; label: string; icon: string; badge?: string }[] = [
   { id: "activity",  label: "Activity",    icon: "⚡", badge: "Live" },
   { id: "revenue",   label: "Revenue",     icon: "💰" },
   { id: "content",   label: "Content",     icon: "📰" },
+  { id: "rentals",   label: "Rentals",     icon: "🚜", badge: "New" },
   { id: "settings",  label: "Settings",    icon: "⚙️" },
 ];
 

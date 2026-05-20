@@ -53,7 +53,7 @@ export default function RevenueStrip() {
           <Link href="/marketplace" className="px-6 py-3 bg-white/10 text-white rounded-xl font-bold text-sm hover:bg-white/20 transition-all border border-white/20">
             🏪 Visit Marketplace
           </Link>
-          <Link href="/premuim" className="px-6 py-3 bg-white/10 text-white rounded-xl font-bold text-sm hover:bg-white/20 transition-all border border-white/20">
+          <Link href="/premium" className="px-6 py-3 bg-white/10 text-white rounded-xl font-bold text-sm hover:bg-white/20 transition-all border border-white/20">
             ⭐ View Premium Plans
           </Link>
         </div>

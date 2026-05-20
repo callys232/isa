@@ -67,7 +67,7 @@ export default function UpgradeCard({ feature, highlightPlan = "pro" }: Props) {
                 </li>
               ))}
             </ul>
-            <Link href="/premuim"
+            <Link href="/premium"
               className={`flex items-center justify-center w-full py-2 rounded-xl text-xs font-bold text-white transition-all active:scale-95 ${p.btnCls} shadow-sm`}>
               Get {p.label} →
             </Link>

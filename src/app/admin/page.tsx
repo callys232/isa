@@ -9,6 +9,7 @@ import UsersTab     from "@/src/components/admin/UsersTab";
 import ActivityTab  from "@/src/components/admin/ActivityTab";
 import RevenueTab   from "@/src/components/admin/RevenueTab";
 import ContentTab   from "@/src/components/admin/ContentTab";
+import RentalsTab   from "@/src/components/admin/RentalsTab";
 import SettingsTab  from "@/src/components/admin/SettingsTab";
 
 // ── Admin Search ──────────────────────────────────────────────────────
@@ -69,6 +70,7 @@ function AdminTopbar({ tab }: { tab: AdminTab }) {
     activity: "User Activity",
     revenue:  "Revenue Analytics",
     content:  "Content Management",
+    rentals:  "Rental Marketplace",
     settings: "Platform Settings",
   };
 
@@ -117,6 +119,7 @@ export default function AdminPage() {
       case "activity":  return <ActivityTab />;
       case "revenue":   return <RevenueTab />;
       case "content":   return <ContentTab />;
+      case "rentals":   return <RentalsTab />;
       case "settings":  return <SettingsTab />;
     }
   };

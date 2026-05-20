@@ -1,7 +1,10 @@
+import { COUNTRIES } from '@/src/forms/locationData';
+import { NORTHERN_STATES, SOUTHERN_STATES } from '@/src/mocks/mockNigerianConstants';
+
 export type Intent =
   | 'greeting' | 'planting' | 'pest' | 'weather'
   | 'price' | 'yield' | 'fertilizer' | 'irrigation'
-  | 'help' | 'general';
+  | 'equipment' | 'help' | 'general';
 
 export type CardType = 'crops' | 'prices' | 'weather' | 'action' | 'pest' | 'tip' | 'yield';
 
@@ -40,13 +43,11 @@ export interface ConversationContext {
   messageCount: number;
 }
 
-// ── Entity tables ──────────────────────────────────────────────────
+// ── Entity tables — states derived from canonical locationData ─────
+const _NG = COUNTRIES.find(c => c.code === 'NG');
 const STATES = [
-  'abia','adamawa','akwa ibom','anambra','bauchi','bayelsa','benue','borno',
-  'cross river','delta','ebonyi','edo','ekiti','enugu','fct','abuja','gombe','imo',
-  'jigawa','kaduna','kano','katsina','kebbi','kogi','kwara','lagos',
-  'nasarawa','niger','ogun','ondo','osun','oyo','plateau','rivers',
-  'sokoto','taraba','yobe','zamfara',
+  ...(_NG?.states ?? []).map(s => s.toLowerCase()),
+  'abuja', // FCT alias
 ];
 
 const CROPS = [
@@ -55,8 +56,8 @@ const CROPS = [
   'millet','sorghum','cocoa','cotton','sesame','ginger','watermelon',
 ];
 
-const NORTHERN = ['kano','katsina','sokoto','zamfara','jigawa','kebbi','kaduna','bauchi','borno','yobe','gombe','adamawa'];
-const SOUTHERN = ['lagos','ogun','oyo','osun','ondo','edo','delta','rivers','bayelsa','cross river','imo','anambra','enugu','ebonyi','abia','akwa ibom'];
+const NORTHERN = [...NORTHERN_STATES].map(s => s.toLowerCase());
+const SOUTHERN = [...SOUTHERN_STATES].map(s => s.toLowerCase());
 
 function detectState(msg: string): string | null {
   const lower = msg.toLowerCase();
@@ -78,6 +79,7 @@ function detectIntent(msg: string): Intent {
   if (/\b(fertil|npk|urea|organic|compost|nutrient|manure|amendment|soil health)\b/.test(lower)) return 'fertilizer';
   if (/\b(irrigat|water|drip|sprinkler|moisture|watering)\b/.test(lower)) return 'irrigation';
   if (/\b(yield|harvest|tonnes|bags|produce|output|productivity|how much will i get)\b/.test(lower)) return 'yield';
+  if (/\b(tractor|tiller|sprayer|harvester|drone|combine|machinery|implement|truck|vehicle|rent|hire|equipment|cold.?room|cold.?storage|logistics|haulage|transport)\b/.test(lower)) return 'equipment';
   if (/\b(plant|grow|crop|what should|season|suitable|recommend|farm|sow|cultivat)\b/.test(lower)) return 'planting';
   return 'general';
 }
@@ -93,8 +95,8 @@ function greetingResponse(): Partial<ChatMessage> {
 
 function helpResponse(): Partial<ChatMessage> {
   return {
-    content: "Here's everything I can help you with:\n\n🌱 **Planting** — Crop recommendations by state, season & soil\n🔬 **Pest Detection** — Identify diseases & get treatment plans\n💰 **Market Prices** — Live prices across Nigerian markets\n📊 **Yield Modeling** — Predict harvest before you plant\n🧪 **Fertilizer** — What to apply, when, and how much\n💧 **Irrigation** — Water management advice\n🌦️ **Weather** — Farm-specific forecasts",
-    quickReplies: ['Best crop for my state', 'Show market prices', 'Diagnose my plant', 'Calculate my yield'],
+    content: "Here's everything I can help you with:\n\n🌱 **Planting** — Crop recommendations by state, season & soil\n🔬 **Pest Detection** — Identify diseases & get treatment plans\n💰 **Market Prices** — Live prices across Nigerian markets\n📊 **Yield Modeling** — Predict harvest before you plant\n🧪 **Fertilizer** — What to apply, when, and how much\n💧 **Irrigation** — Water management advice\n🌦️ **Weather** — Farm-specific forecasts\n🚜 **Equipment Rental** — Tractors, drones, trucks & cold storage",
+    quickReplies: ['Best crop for my state', 'Show market prices', 'Rent a tractor', 'Calculate my yield'],
   };
 }
 
@@ -299,6 +301,72 @@ function yieldResponse(crop: string | null): Partial<ChatMessage> {
   };
 }
 
+function equipmentResponse(msg: string): Partial<ChatMessage> {
+  const lower = msg.toLowerCase();
+
+  const isTruck    = /\b(truck|vehicle|lorry|haulage|transport|logistics|move|deliver)\b/.test(lower);
+  const isDrone    = /\b(drone|uav|aerial|fly)\b/.test(lower);
+  const isTractor  = /\b(tractor|tilling|plough|plow|land.?prep)\b/.test(lower);
+  const isHarvest  = /\b(harvester|combine|thresh|thresher|harvest)\b/.test(lower);
+  const isCold     = /\b(cold|refrigerat|storage|preserve|post-harvest|spoilage)\b/.test(lower);
+  const isSprayer  = /\b(spray|sprayer|pesticide|herbicide|application)\b/.test(lower);
+  const isIrrig    = /\b(drip|irrigat|pump|solar pump)\b/.test(lower);
+
+  let title = 'Farm Equipment Rental Hub';
+  let body  = 'ISA\'s Equipment Rental section gives you access to **50+ verified farm implements** you can rent daily, weekly, or monthly — or buy outright.\n\n';
+  let tip   = 'Renting is cheaper than buying for seasonal operations — a tractor rental at ₦85,000/day costs far less than a ₦18.5M purchase.';
+
+  if (isTruck) {
+    title = 'Farm Trucks & Logistics';
+    body  = 'Need to move produce from farm to market or deliver inputs to your farm?\n\n**ISA Truck Rentals** include:\n• 3-tonne 4WD pickups for input delivery\n• 5-tonne open-bed trucks for grain haulage\n• 10-tonne refrigerated trucks for perishables\n• Full end-to-end logistics packages with cold staging\n\nAll trucks come with licensed drivers + GPS tracking.';
+    tip   = 'A refrigerated truck for tomatoes cuts spoilage losses by 85% — typically paying for itself in one trip.';
+  } else if (isDrone) {
+    title = 'Agricultural Drone Rental';
+    body  = 'ISA\'s agricultural drone rental covers **15 acres/hour** with a certified pilot.\n\n**Benefits vs knapsack sprayer:**\n• 90% less chemical wastage\n• 10× faster coverage\n• No crop damage from foot traffic\n• Precision GPS autopilot for uniform application\n\nAvailable for pesticide, herbicide, and liquid fertilizer.';
+    tip   = 'Drone spraying pays back in 1–2 uses vs buying a drone at ₦4.2M outright.';
+  } else if (isTractor) {
+    title = 'Tractor Rental';
+    body  = 'ISA connects you with **John Deere 4WD tractors** and Japanese tillers for land preparation.\n\n**Available options:**\n• 75HP 4WD tractor — ₦85,000/day (5–8ha/day)\n• 7HP power tiller — ₦15,000/day (0.5–3ha/day)\n\nOperators included. GPS-tracked. Nationwide delivery.';
+    tip   = 'Hiring a tractor for 3 days costs ₦255,000 — vs months of manual labour or millions to buy.';
+  } else if (isHarvest) {
+    title = 'Combine Harvester Rental';
+    body  = 'Rent a combine harvester for paddy rice, wheat, or sorghum. Available at **₦150,000/day** covering 4–5 acres/hour.\n\nIncludes experienced operator, grain bagger, and daily harvest report. Minimum 2-day booking.';
+    tip   = 'Mechanised harvesting reduces losses by 15–20% vs manual cutting and threshing.';
+  } else if (isCold) {
+    title = 'Cold Room Storage Rental';
+    body  = 'Portable 2-tonne cold rooms that maintain **2–8°C**, powered by solar or grid. Dramatically reduces post-harvest losses for tomatoes, pepper, fruits, and leafy vegetables.\n\n**From ₦20,000/day.** Delivered and set up at your location.';
+    tip   = 'Cold storage can reduce tomato spoilage from 40% to under 5% — a massive income boost.';
+  } else if (isSprayer) {
+    title = 'Sprayer Rental';
+    body  = 'ISA offers motorized sprayers for farms of all sizes:\n\n• **Honda 20L knapsack** — ₦8,000/day (up to 5ha)\n• **1,000L boom sprayer** — ₦35,000/day (25+ acres/hour)\n• **Agricultural drone** — ₦45,000/day (15 acres/hour)\n\nAll equipment serviced and ready to use.';
+    tip   = 'Match your sprayer to your farm size — a boom sprayer is 20× faster than a knapsack for large farms.';
+  } else if (isIrrig) {
+    title = 'Irrigation Equipment Rental';
+    body  = 'Set up irrigation without a huge capital outlay:\n\n• **Drip irrigation kit** (1 acre) — ₦12,000/day, saves 60% water\n• **Solar water pump** (3HP) — ₦10,000/day, no fuel cost\n\nPerfect for dry-season vegetable production.';
+    tip   = 'Drip irrigation under rental lets you test the system for a season before committing to purchase.';
+  }
+
+  return {
+    content: `**${title}**\n\n${body}`,
+    cards: [
+      { type: 'action', data: {
+        icon: '🚜',
+        label: 'Browse Equipment Rental Hub',
+        href: '/marketplace/rentals',
+        description: 'Rent or buy tractors, drones, trucks, cold storage & more — verified providers across Nigeria',
+      }},
+      { type: 'tip', data: { icon: '💡', content: tip } },
+    ],
+    quickReplies: [
+      'Tractor rental price',
+      'Drone spraying cost',
+      'Truck for my produce',
+      'Cold storage rental',
+      'Browse all equipment',
+    ],
+  };
+}
+
 function generalResponse(msg: string, ctx: ConversationContext): Partial<ChatMessage> {
   // Handle follow-up state answers
   const detectedState = detectState(msg);
@@ -338,6 +406,7 @@ export function processMessage(
     case 'fertilizer':  response = fertilizerResponse(crop); break;
     case 'irrigation':  response = irrigationResponse(); break;
     case 'yield':       response = yieldResponse(crop); break;
+    case 'equipment':   response = equipmentResponse(userMessage); break;
     default:            response = generalResponse(userMessage, context); break;
   }
 
@@ -361,6 +430,6 @@ export const WELCOME_MESSAGE: ChatMessage = {
   role: 'assistant',
   content: "Hey! 👋 I'm **ISA**, your AI farm advisor. I'm trained on Nigerian agricultural data across all 36 states.\n\nHow can I help your farm today?",
   timestamp: new Date(),
-  cards: [{ type: 'tip', data: { icon: '💡', content: 'Ask me about crops, pest diagnosis, market prices, yield projections, or weather forecasts.' } }],
-  quickReplies: ['What should I plant?', 'Crop prices today', 'Diagnose my plant', 'Weather forecast'],
+  cards: [{ type: 'tip', data: { icon: '💡', content: 'Ask me about crops, pest diagnosis, market prices, yield projections, weather, or renting farm equipment & trucks.' } }],
+  quickReplies: ['What should I plant?', 'Crop prices today', 'Rent farm equipment', 'Diagnose my plant'],
 };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import GuestGate from "@/src/components/ui/GuestGate";
 import PlantAdvisor from "@/src/components/ai-advisor/PlantAdvisor";
 import PestDetector from "@/src/components/ai-advisor/PestDetector";
 import YieldPredictor from "@/src/components/ai-advisor/YieldPredictor";
@@ -17,6 +18,17 @@ export default function AIAdvisorPage() {
   const [activeTab, setActiveTab] = useState('plant');
 
   return (
+    <GuestGate
+      feature="AI Crop Advisor"
+      tagline="Precision agriculture intelligence — personalised planting plans, photo-based disease detection, yield modeling, and price forecasting for your farm."
+      emoji="🌱"
+      benefits={[
+        "Crop recommendations matched to your soil, location, and season",
+        "Upload a photo to instantly identify pests and get treatment plans",
+        "Model yield and revenue before you plant a single seed",
+        "Know the best month to sell for maximum profit",
+      ]}
+    >
     <div className="min-h-screen bg-gradient-to-b from-green-50 via-white to-blue-50">
 
       {/* Hero */}
@@ -90,5 +102,6 @@ export default function AIAdvisorPage() {
         </div>
       </section>
     </div>
+    </GuestGate>
   );
 }

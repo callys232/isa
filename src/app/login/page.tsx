@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import AnimatedBackground from "@/src/components/AnimatedBackground";
+import { useAuth } from "@/src/context/UserContext";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { login, setPlan } = useAuth();
   const [email, setEmail]       = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw]     = useState(false);
@@ -16,8 +20,16 @@ export default function LoginPage() {
     setError("");
     if (!email || !password) { setError("Please fill in all fields."); return; }
     setLoading(true);
-    // Simulate auth delay — wire to real backend here
-    setTimeout(() => { setLoading(false); }, 1500);
+    // Demo: derive plan from email pattern; wire to real backend here
+    setTimeout(() => {
+      const isAdmin   = email.includes("admin");
+      const isPremium = email.includes("premium");
+      const plan = isAdmin ? "admin" : isPremium ? "premium" : "free";
+      setPlan(plan);
+      login({ email, name: email.split("@")[0] });
+      setLoading(false);
+      router.push("/account");
+    }, 1200);
   };
 
   const inp = "w-full px-4 py-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 hover:border-blue-300 transition-all duration-150";

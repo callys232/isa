@@ -13,6 +13,7 @@ import PriceForecaster from "@/src/components/ai-advisor/PriceForecaster";
 import FarmIntelligence from "@/src/components/aiassistant/FarmIntelligence";
 import OnboardingAgent from "@/src/components/aiassistant/OnboardingAgent";
 import { usePlan } from "@/src/context/UserContext";
+import GuestGate from "@/src/components/ui/GuestGate";
 
 // ── AI Advisor sub-tabs ──────────────────────────────────────────────
 const ADVISOR_TABS = [
@@ -30,7 +31,7 @@ const COMMANDS = [
   { icon: "📡", title: "Sensor Dashboard", description: "Real-time IoT sensors, weather data, and crop health monitoring.", href: "/dashboard",    color: "blue"   as const },
   { icon: "📰", title: "Awareness Hub",    description: "Stay updated with agro news, videos, and expert articles.",        href: "/awareness",    color: "rose"   as const },
   { icon: "🌾", title: "Farm Intelligence", description: "Merged agro + AI analysis: crops, pests, equipment & yield in one report.", color: "green" as const, isNew: true },
-  { icon: "💎", title: "View Pricing",     description: "Unlock premium features — save 30% on annual plans.",              href: "/premuim",      color: "amber"  as const, badge: "SAVE 30%" },
+  { icon: "💎", title: "View Pricing",     description: "Unlock premium features — save 30% on annual plans.",              href: "/premium",      color: "amber"  as const, badge: "SAVE 30%" },
 ];
 
 type HubTab = "hub" | "advisor" | "intel" | "guide";
@@ -47,6 +48,18 @@ export default function AIAssistantPage() {
   };
 
   return (
+    <GuestGate
+      feature="AI Farm Intelligence Hub"
+      tagline="Your personal AI agronomist — crop advice, pest diagnosis, yield modeling, price forecasting, and real-time farm intelligence in one place."
+      emoji="🤖"
+      benefits={[
+        "AI planting recommendations tailored to your location and season",
+        "Instant pest and disease identification from a photo",
+        "Yield predictor with input-level scenario modeling",
+        "30/60/90-day crop price forecasting",
+        "Full farm intelligence reports with market and climate data",
+      ]}
+    >
     <div className="min-h-screen bg-gray-50">
 
       {/* ── Hero ── */}
@@ -273,7 +286,7 @@ export default function AIAssistantPage() {
                   <div className="text-5xl mb-4">📊</div>
                   <h3 className="text-xl font-extrabold text-gray-800 mb-2">Yield Predictor — Premium</h3>
                   <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">Model your expected harvest based on seed quality, irrigation, and fertilizer inputs. Upgrade to unlock.</p>
-                  <a href="/premuim" className="inline-flex items-center gap-2 px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-md transition-all active:scale-95">⭐ Upgrade to Premium</a>
+                  <a href="/premium" className="inline-flex items-center gap-2 px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-md transition-all active:scale-95">⭐ Upgrade to Premium</a>
                 </div>
               )
             )}
@@ -283,7 +296,7 @@ export default function AIAssistantPage() {
                   <div className="text-5xl mb-4">📈</div>
                   <h3 className="text-xl font-extrabold text-gray-800 mb-2">Price Forecaster — Premium</h3>
                   <p className="text-gray-500 text-sm mb-6 max-w-sm mx-auto">See 30/60/90-day price projections and the optimal selling window for any crop. Upgrade to unlock.</p>
-                  <a href="/premuim" className="inline-flex items-center gap-2 px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-md transition-all active:scale-95">⭐ Upgrade to Premium</a>
+                  <a href="/premium" className="inline-flex items-center gap-2 px-8 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-md transition-all active:scale-95">⭐ Upgrade to Premium</a>
                 </div>
               )
             )}
@@ -298,7 +311,7 @@ export default function AIAssistantPage() {
                 Upgrade to Premium for historical data analysis, personalized farm plans, satellite imagery, and unlimited AI queries.
               </p>
               <div className="flex justify-center gap-3 flex-wrap">
-                <a href="/premuim"
+                <a href="/premium"
                   className="px-8 py-3 bg-white text-blue-700 rounded-xl font-bold hover:bg-blue-50 hover:shadow-xl hover:-translate-y-1 transition-all shadow-md active:scale-95">
                   View Premium Plans
                 </a>
@@ -344,7 +357,7 @@ export default function AIAssistantPage() {
               Unlock unlimited AI queries, satellite imagery, advanced analytics, and priority support.
             </p>
             <div className="flex justify-center gap-3 flex-wrap">
-              <a href="/premuim"
+              <a href="/premium"
                 className="px-8 py-3 bg-white text-blue-700 rounded-xl font-bold text-sm hover:bg-blue-50 hover:shadow-xl hover:-translate-y-1 transition-all shadow-lg active:scale-95">
                 View Plans
               </a>
@@ -357,5 +370,6 @@ export default function AIAssistantPage() {
         </section>
       )}
     </div>
+    </GuestGate>
   );
 }

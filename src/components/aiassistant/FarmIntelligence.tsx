@@ -1,19 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { NIGERIAN_STATES as STATES, SOIL_TYPES as SOILS, GROWING_SEASONS as SEASONS, NORTHERN_STATES as NORTH } from "@/src/mocks/mockNigerianConstants";
 
 // ── Data ─────────────────────────────────────────────────────────────
-const STATES = [
-  "Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno",
-  "Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","FCT","Gombe","Imo",
-  "Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos",
-  "Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers",
-  "Sokoto","Taraba","Yobe","Zamfara",
-];
-const SOILS   = ["Loamy","Sandy","Clay","Silty","Peaty","Chalky"];
-const SEASONS = ["Harmattan (Nov–Feb)","Early Rains (Mar–May)","Peak Rains (Jun–Aug)","Late Rains (Sep–Oct)"];
-
-const NORTH = new Set(["Kano","Katsina","Sokoto","Zamfara","Jigawa","Kebbi","Bauchi","Borno","Yobe","Gombe","Adamawa","Kaduna"]);
 
 interface IntelReport {
   crops:     { name: string; emoji: string; score: number; reason: string }[];
@@ -313,7 +303,7 @@ export default function FarmIntelligence() {
                     </li>
                   ))}
                 </ul>
-                <a href="/premuim"
+                <a href="/premium"
                   className="inline-block mt-4 px-5 py-2 bg-white text-blue-700 rounded-xl text-xs font-bold
                     hover:bg-blue-50 hover:shadow-lg hover:-translate-y-0.5 transition-all active:scale-95 shadow-md">
                   Unlock Full Premium Insights →

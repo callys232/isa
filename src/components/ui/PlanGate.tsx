@@ -18,7 +18,7 @@ const COPY = {
     badge:   "⭐ Premium Feature",
     heading: "Upgrade to Unlock",
     cta:     "View Premium Plans",
-    href:    "/premuim",
+    href:    "/premium",
     color:   "from-blue-600 to-indigo-700",
     ring:    "ring-blue-400",
   },
