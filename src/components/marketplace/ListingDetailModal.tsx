@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Listing } from "@/src/types/marketplace";
 
 interface ListingDetailModalProps {
@@ -21,15 +22,19 @@ function StarRating({ rating }: { rating: number }) {
 }
 
 export default function ListingDetailModal({ listing, onClose }: ListingDetailModalProps) {
+  const router = useRouter();
   const [qty, setQty] = useState(listing.minOrder);
-  const [ordered, setOrdered] = useState(false);
   const [contactShown, setContactShown] = useState(false);
 
   const total = qty * listing.price;
 
   const handleOrder = () => {
-    setOrdered(true);
-    setTimeout(() => setOrdered(false), 3000);
+    onClose();
+    router.push(
+      `/checkout?mode=order&item=${encodeURIComponent(listing.title)}&qty=${qty}&unit=${encodeURIComponent(
+        listing.unit
+      )}&amount=${total}`
+    );
   };
 
   return (
@@ -139,10 +144,9 @@ export default function ListingDetailModal({ listing, onClose }: ListingDetailMo
             <div className="flex gap-2">
               <button
                 onClick={handleOrder}
-                className={`flex-1 py-3 rounded-xl font-bold text-sm transition-all
-                  ${ordered ? 'bg-green-200 text-green-700' : 'bg-green-600 text-white hover:bg-green-700 shadow-md'}`}
+                className="flex-1 py-3 rounded-xl font-bold text-sm transition-all bg-green-600 text-white hover:bg-green-700 shadow-md"
               >
-                {ordered ? '✅ Order Request Sent!' : listing.escrow ? '🔒 Buy with Escrow' : 'Place Order'}
+                {listing.escrow ? '🔒 Buy with Escrow →' : 'Proceed to Checkout →'}
               </button>
               <button
                 onClick={() => setContactShown(!contactShown)}

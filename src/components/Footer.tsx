@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { FaTwitter, FaLinkedin, FaFacebook } from "react-icons/fa";
+import { BRAND } from "@/src/config/brand";
 
 const LINKS = {
   Platform: [
     { name: "Marketplace",      href: "/marketplace" },
     { name: "Equipment Rental", href: "/marketplace/rentals" },
-    { name: "AI Advisor",       href: "/ai-advisor" },
-    { name: "AI Hub",           href: "/aiassistant" },
+    { name: "AI Hub & Advisor", href: "/aiassistant" },
     { name: "Farm Dashboard",   href: "/dashboard" },
-    { name: "Schedule",         href: "/schedule" },
+    { name: "Farm Schedule",    href: "/schedule" },
     { name: "Invoice",          href: "/invoice" },
     { name: "Awareness",        href: "/awareness" },
+    { name: "Developer API",    href: "/developers" },
   ],
   Company: [
     { name: "Pricing",          href: "/premium" },
@@ -34,7 +35,7 @@ export default function Footer() {
             <span className="text-xl font-extrabold text-white">ISA Platform</span>
           </div>
           <p className="text-gray-400 text-sm leading-relaxed max-w-xs mb-5">
-            Nigeria&apos;s intelligent agricultural SaaS platform — AI advisory, farm management, agro marketplace, equipment rental, and IoT dashboards for 36 states.
+            {BRAND.shortDescription}
           </p>
           <div className="flex gap-3">
             <Link href="https://twitter.com/ISAPlatformNG" className="w-9 h-9 bg-white/10 rounded-lg flex items-center justify-center hover:bg-blue-500 transition-colors"><FaTwitter size={16} /></Link>
@@ -71,10 +72,19 @@ export default function Footer() {
               </li>
             ))}
           </ul>
-          <div className="bg-white/5 rounded-xl p-4 border border-white/10">
-            <p className="text-xs text-gray-400 mb-2">📧 support@isa-platform.ng</p>
-            <p className="text-xs text-gray-400">📱 +234 800 ISA FARM</p>
-            <p className="text-xs text-gray-500 mt-2">Lagos, Nigeria · Remote-first</p>
+          <div className="bg-white/5 rounded-xl p-4 border border-white/10 space-y-1.5">
+            <p className="text-xs text-gray-300 font-semibold">🏢 CAC Reg: RC-1948201</p>
+            <p className="text-xs text-gray-400">📧 {BRAND.email}</p>
+            <p className="text-xs text-gray-400">📱 {BRAND.phone}</p>
+            <p className="text-[11px] text-gray-400">📍 Hubs: Lagos · Abuja FCT · Kano · Ibadan · Enugu</p>
+            <a
+              href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "2348004723276"}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 mt-1 text-xs font-bold text-emerald-400 hover:text-emerald-300"
+            >
+              💬 Chat ISA Field Desk on WhatsApp →
+            </a>
           </div>
         </div>
       </div>
@@ -82,7 +92,7 @@ export default function Footer() {
       {/* Bottom bar */}
       <div className="border-t border-white/10 px-6 py-5">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-gray-500">
-          <p>© {new Date().getFullYear()} ISA Technologies Ltd. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} {BRAND.legalName} All rights reserved.</p>
           <div className="flex gap-4">
             <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
             <Link href="/terms"   className="hover:text-white transition-colors">Terms</Link>

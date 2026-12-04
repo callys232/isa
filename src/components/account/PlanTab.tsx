@@ -74,7 +74,7 @@ export default function PlanTab() {
             <span className="bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full border border-white/30">
               ● Active
             </span>
-            {plan !== "enterprise" && (
+            {plan === "free" && (
               <Link href="/checkout?plan=premium"
                 className="px-5 py-2.5 bg-white text-gray-800 rounded-xl font-bold text-sm hover:bg-gray-100 transition-all shadow-lg hover:-translate-y-0.5">
                 Upgrade Plan →
@@ -94,7 +94,7 @@ export default function PlanTab() {
       </div>
 
       {/* Upgrade options */}
-      {plan !== "enterprise" && (
+      {plan === "free" && (
         <div>
           <h3 className="font-extrabold text-gray-800 text-lg mb-4">Upgrade Your Plan</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">

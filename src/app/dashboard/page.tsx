@@ -12,6 +12,10 @@ import AlertFeed from "@/src/components/dashboard/AlertFeed";
 import TrendingVideos from "@/src/components/dashboard/TrendingVideos";
 import RentalWidget from "@/src/components/dashboard/RentalWidget";
 import GuestGate from "@/src/components/ui/GuestGate";
+import LiveIotControlPanel from "@/src/components/dashboard/LiveIotControlPanel";
+import FieldPolygonMapper from "@/src/components/dashboard/FieldPolygonMapper";
+import BatchTraceability from "@/src/components/dashboard/BatchTraceability";
+import AgroVoiceInventory from "@/src/components/dashboard/AgroVoiceInventory";
 
 // Isolate useSearchParams into its own component so Suspense can wrap it
 function WelcomeBanner() {
@@ -45,6 +49,38 @@ export default function DashboardPage() {
   const [activeFarm, setActiveFarm] = useState<FarmProfile>(mockFarms[0]);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
+  const [weatherState, setWeatherState] = useState("Kano");
+  const [isOnline, setIsOnline] = useState(true);
+  const [liveWeather, setLiveWeather] = useState<{
+    location: string;
+    source: string;
+    current: { tempC: number; humidity: number; windKmh: number; rainMm: number };
+    daily: { date: string; maxTempC: number; rainChance: number }[];
+  } | null>(null);
+
+  useEffect(() => {
+    setIsOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    const onUp = () => setIsOnline(true);
+    const onDown = () => setIsOnline(false);
+    window.addEventListener("online", onUp);
+    window.addEventListener("offline", onDown);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    return () => {
+      window.removeEventListener("online", onUp);
+      window.removeEventListener("offline", onDown);
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/weather?state=${encodeURIComponent(weatherState)}`)
+      .then(r => r.json())
+      .then(data => { if (active && data?.current) setLiveWeather(data); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [weatherState]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -115,6 +151,87 @@ export default function DashboardPage() {
             </div>
           ))}
         </div>
+
+        {/* Live State Weather Strip (Works with Zero Hardware) */}
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="text-2xl">🌦️</span>
+            <div>
+              <p className="text-xs font-extrabold text-gray-800">
+                Live Local Weather ({liveWeather?.location ?? weatherState})
+                {liveWeather?.source === "open-meteo" && (
+                  <span className="ml-2 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                    Live Feed · No Hardware Needed
+                  </span>
+                )}
+              </p>
+              {liveWeather ? (
+                <p className="text-xs text-gray-500 mt-0.5">
+                  {liveWeather.current.tempC}°C · Humidity {liveWeather.current.humidity}% · Wind {liveWeather.current.windKmh} km/h · Rain {liveWeather.current.rainMm} mm
+                </p>
+              ) : (
+                <p className="text-xs text-gray-400 mt-0.5">Loading local forecast…</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 flex-wrap">
+            {liveWeather?.daily?.slice(0, 3).map(d => (
+              <div key={d.date} className="bg-gray-50 border border-gray-100 rounded-xl px-3 py-1.5 text-center">
+                <p className="text-[10px] text-gray-400">{d.date.slice(5) || d.date}</p>
+                <p className="text-xs font-bold text-gray-800">{d.maxTempC}°C · 🌧️ {d.rainChance}%</p>
+              </div>
+            ))}
+            <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${isOnline ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-800"}`}>
+              {isOnline ? "● Online · PWA Ready" : "○ Offline Mode (Cached)"}
+            </span>
+            <select
+              aria-label="Select state for live weather"
+              value={weatherState}
+              onChange={e => setWeatherState(e.target.value)}
+              className="text-xs font-bold text-gray-700 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-400"
+            >
+              {["Kano", "Lagos", "FCT", "Oyo", "Enugu", "Kaduna", "Benue", "Rivers", "Ogun", "Plateau"].map(st => (
+                <option key={st} value={st}>{st}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Rented IoT Kit Banner */}
+        <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-5 text-white shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full mb-1.5">
+              📡 ISA Hardware-as-a-Service
+            </div>
+            <h3 className="text-base sm:text-lg font-extrabold">
+              Rent ISA Hardware — Soil Texture, Fish Ponds, Geepee Tank &amp; Water Control, or Farm Rovers.
+            </h3>
+            <p className="text-xs text-blue-100 mt-0.5">
+              Installation &amp; maintenance included: ₦18,000/mo for your 1st device (+Pro AI) · incremental pricing per extra device or farm size.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/premium"
+              className="px-4 py-2.5 bg-white text-blue-700 rounded-xl font-bold text-xs hover:bg-blue-50 transition-all shadow"
+            >
+              Configure IoT Plan →
+            </Link>
+            <Link
+              href="/marketplace/rentals"
+              className="px-4 py-2.5 bg-white/15 text-white border border-white/25 rounded-xl font-bold text-xs hover:bg-white/25 transition-all"
+            >
+              View Kit Specs
+            </Link>
+          </div>
+        </div>
+
+        {/* Live IoT Control + AgroVoice Inventory + GIS Field Mapper + Batch Traceability */}
+        <LiveIotControlPanel />
+        <AgroVoiceInventory />
+        <FieldPolygonMapper />
+        <BatchTraceability />
 
         {/* Sensor Grid */}
         <div>

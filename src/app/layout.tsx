@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import LayoutWrapper from "./layoutWrapper";
+import { BRAND } from "@/src/config/brand";
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -15,17 +16,17 @@ const jsonLd = {
     "priceCurrency": "NGN",
     "description": "Free tier available. Premium plans from ₦20,000/month",
   },
-  "description": "ISA is Nigeria's intelligent agricultural SaaS platform offering AI crop advisory, farm management, agro marketplace, IoT sensor dashboards, and invoice management.",
-  "url": "https://isa-platform.ng",
-  "provider": { "@type": "Organization", "name": "ISA Platform", "url": "https://isa-platform.ng" },
+  "description": BRAND.shortDescription,
+  "url": BRAND.url,
+  "provider": { "@type": "Organization", "name": BRAND.name, "url": BRAND.url },
 };
 
 export const metadata: Metadata = {
   title: {
-    default: "ISA Platform — Intelligent Agricultural SaaS for Nigerian Farmers",
-    template: "%s | ISA Platform",
+    default: `${BRAND.name} — ${BRAND.tagline}`,
+    template: `%s | ${BRAND.name}`,
   },
-  description: "ISA is Nigeria's leading Agro-Tech SaaS platform. Get AI-powered farm advice, real-time sensor dashboards, agro marketplace listings, invoice management, and crop intelligence — built for 36 states.",
+  description: BRAND.shortDescription,
   keywords: [
     "agro-tech Nigeria", "farm management software", "AI agriculture", "crop advisor",
     "farm invoice", "agricultural marketplace", "smart farming Nigeria",
@@ -51,11 +52,12 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "ISA Platform — Smart Farming for Nigeria",
-    description: "AI-powered farm advice, crop prices, IoT sensors, and agro marketplace. Join 12,000+ farmers on ISA.",
+    description: `AI-powered farm advice, crop prices, IoT sensors, equipment rentals, and agro marketplace. Join ${BRAND.stats[0].value} users on ISA.`,
     images: ["/og-image.png"],
     creator: "@ISAPlatformNG",
   },
   alternates: { canonical: "https://isa-platform.ng" },
+  manifest: "/manifest.webmanifest",
   category: "Agriculture Technology",
 };
 

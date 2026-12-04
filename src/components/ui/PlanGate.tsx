@@ -76,12 +76,12 @@ export default function PlanGate({ require, feature, description, children }: Pr
             {require === "premium" && (
               <div className="space-y-2 text-left mb-6">
                 {[
-                  ["📅", "Farm Schedule — plan & track tasks"],
-                  ["📄", "Invoice Manager — create & send invoices"],
-                  ["🛒", "Post listings on the Agro Marketplace"],
-                  ["🎬", "Upload and publish agro videos"],
-                  ["📊", "Yield Predictor + Price Forecaster AI"],
+                  ["📡", "Rented ISA IoT Sensor Kit (install & maintenance included)"],
+                  ["📅", "Farm Schedule — plan & track crew tasks"],
+                  ["📄", "Unlimited Digital Invoices with PDF export"],
+                  ["📊", "AI Yield Predictor + Price Forecaster"],
                   ["🤖", "Unlimited AI queries across all agents"],
+                  ["🚜", "Priority farm equipment rental booking"],
                 ].map(([icon, text]) => (
                   <div key={text} className="flex items-center gap-2 text-sm text-gray-700">
                     <span>{icon}</span>

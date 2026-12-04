@@ -4,12 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AnimatedBackground from "@/src/components/AnimatedBackground";
-import { useAuth } from "@/src/context/UserContext";
+import { useAuth, UserStandpoint } from "@/src/context/UserContext";
+import { STANDPOINT_LIST, DEFAULT_STANDPOINT } from "@/src/config/standpoints";
+import { BRAND } from "@/src/config/brand";
 
 const PLANS = [
-  { id: "free",    label: "Free",    price: "₦0",      desc: "Basic AI advice, 5 invoices/mo",  badge: "" },
-  { id: "pro",     label: "Pro",     price: "₦20,000", desc: "Unlimited AI, priority support",   badge: "Most Popular" },
-  { id: "premium", label: "Premium", price: "₦45,000", desc: "Satellite data + team access",     badge: "Best Value" },
+  { id: "free",    label: "Starter (Free)",     price: "₦0",      desc: "Free marketplace selling, LGA weather, 5 invoices/mo", badge: "" },
+  { id: "growth",  label: "Farmer Growth",      price: "₦3,500",  desc: "Unlimited AI forecasting, Farm Schedule & invoices",   badge: "Smallholders" },
+  { id: "iot_pro", label: "IoT Kit + Pro",      price: "₦18,000", desc: "1× Rented ISA IoT device + maintenance + all Pro AI", badge: "Most Popular" },
 ];
 
 export default function SignupPage() {
@@ -22,6 +24,8 @@ export default function SignupPage() {
   const [password, setPassword]   = useState("");
   const [confirm, setConfirm]     = useState("");
   const [selectedPlan, setSelectedPlan] = useState("free");
+  const [role, setRole]                 = useState<UserStandpoint>(DEFAULT_STANDPOINT);
+  const [quickPhoneMode, setQuickPhoneMode] = useState(false);
   const [showPw, setShowPw]       = useState(false);
   const [agreed, setAgreed]       = useState(false);
   const [loading, setLoading]     = useState(false);
@@ -33,10 +37,14 @@ export default function SignupPage() {
 
   const validate1 = () => {
     const e: Record<string, string> = {};
-    if (!name.trim())                          e.name     = "Full name is required";
-    if (!email.includes("@"))                  e.email    = "Valid email is required";
-    if (password.length < 8)                   e.password = "Password must be at least 8 characters";
-    if (password !== confirm)                  e.confirm  = "Passwords do not match";
+    if (!name.trim()) e.name = "Full name is required";
+    if (quickPhoneMode) {
+      if (!phone.trim() || phone.trim().length < 8) e.phone = "Valid phone / WhatsApp number is required";
+    } else {
+      if (!email.includes("@"))                  e.email    = "Valid email is required";
+      if (password.length < 8)                   e.password = "Password must be at least 8 characters";
+      if (password !== confirm)                  e.confirm  = "Passwords do not match";
+    }
     setErrors(e);
     return !Object.keys(e).length;
   };
@@ -46,19 +54,42 @@ export default function SignupPage() {
     if (validate1()) setStep(2);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreed) { setErrors({ agreed: "Please accept the terms to continue." }); return; }
     setErrors({});
     setLoading(true);
-    // Wire to real backend here — for demo: set plan and redirect to onboarding
-    setTimeout(() => {
-      const resolvedPlan = selectedPlan === "free" ? "free" : "premium";
-      setPlan(resolvedPlan);
-      login({ name, email });
+    try {
+      const res = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "register",
+          name,
+          email: quickPhoneMode ? "" : email,
+          phone,
+          password: quickPhoneMode ? "" : password,
+          role,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        setErrors({ agreed: data?.error || "Could not create account." });
+        setLoading(false);
+        return;
+      }
+      setPlan("free");
+      login({ name, email: quickPhoneMode ? "" : email, phone, role }, true);
+      if (selectedPlan !== "free") {
+        router.push(`/checkout?plan=${selectedPlan}`);
+      } else {
+        router.push("/account");
+      }
+    } catch {
+      setErrors({ agreed: "Network error while creating account." });
+    } finally {
       setLoading(false);
-      router.push("/account");
-    }, 1500);
+    }
   };
 
   return (
@@ -76,7 +107,7 @@ export default function SignupPage() {
             <div className="relative z-10 flex items-center justify-between">
               <div>
                 <h1 className="text-2xl font-extrabold text-white">Create your account</h1>
-                <p className="text-green-200 text-sm mt-0.5">Join 12,000+ Nigerian farmers on ISA</p>
+                <p className="text-green-200 text-sm mt-0.5">Join {BRAND.stats[0].value} users across {BRAND.stats[2].value} states</p>
               </div>
               <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center text-3xl shadow-lg">
                 🌱
@@ -104,41 +135,95 @@ export default function SignupPage() {
           {step === 1 && (
             <form onSubmit={handleStep1} className="px-8 py-7 space-y-4">
               <div>
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">I am joining ISA as a *</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {STANDPOINT_LIST.map(sp => (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      onClick={() => setRole(sp.id)}
+                      className={`flex items-center gap-2 p-2.5 rounded-xl border-2 text-left transition-all ${
+                        role === sp.id
+                          ? "border-green-500 bg-green-50 text-green-800 shadow-sm"
+                          : "border-gray-200 bg-white text-gray-700 hover:border-green-300"
+                      }`}
+                    >
+                      <span className="text-lg shrink-0">{sp.emoji}</span>
+                      <span className="text-xs font-bold leading-tight">{sp.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Phone vs Email Toggle */}
+              <div className="flex bg-gray-100 rounded-xl p-1">
+                <button
+                  type="button"
+                  onClick={() => setQuickPhoneMode(false)}
+                  className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${
+                    !quickPhoneMode ? "bg-white text-gray-900 shadow-sm" : "text-gray-500"
+                  }`}
+                >
+                  Email + Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQuickPhoneMode(true)}
+                  className={`flex-1 py-2 rounded-lg text-xs font-bold transition-all ${
+                    quickPhoneMode ? "bg-white text-green-700 shadow-sm" : "text-gray-500"
+                  }`}
+                >
+                  📱 Quick Phone / WhatsApp
+                </button>
+              </div>
+
+              <div>
                 <label className="block text-xs font-semibold text-gray-600 mb-1.5">Full Name *</label>
                 <input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Adaeze Okafor" className={inp(errors.name)} />
                 {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">Email Address *</label>
-                <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" className={inp(errors.email)} />
-                {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+                <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+                  Phone / WhatsApp Number {quickPhoneMode ? "*" : ""}
+                </label>
+                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+234 803 xxx xxxx" className={inp(errors.phone)} />
+                {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">Phone Number</label>
-                <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+234 803 xxx xxxx" className={inp()} />
-              </div>
+              {!quickPhoneMode && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1.5">Email Address *</label>
+                    <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" className={inp(errors.email)} />
+                    {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+                  </div>
+                </>
+              )}
 
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">Password * <span className="text-gray-400 font-normal">(min. 8 characters)</span></label>
-                <div className="relative">
-                  <input type={showPw ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)}
-                    placeholder="Create a strong password" autoComplete="new-password" className={inp(errors.password) + " pr-11"} />
-                  <button type="button" onClick={() => setShowPw(s => !s)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors text-lg">
-                    {showPw ? "🙈" : "👁"}
-                  </button>
-                </div>
-                {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
-              </div>
+              {!quickPhoneMode && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1.5">Password * <span className="text-gray-400 font-normal">(min. 8 characters)</span></label>
+                    <div className="relative">
+                      <input type={showPw ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)}
+                        placeholder="Create a strong password" autoComplete="new-password" className={inp(errors.password) + " pr-11"} />
+                      <button type="button" onClick={() => setShowPw(s => !s)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors text-lg">
+                        {showPw ? "🙈" : "👁"}
+                      </button>
+                    </div>
+                    {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password}</p>}
+                  </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-gray-600 mb-1.5">Confirm Password *</label>
-                <input type="password" value={confirm} onChange={e => setConfirm(e.target.value)}
-                  placeholder="Repeat your password" autoComplete="new-password" className={inp(errors.confirm)} />
-                {errors.confirm && <p className="text-red-500 text-xs mt-1">{errors.confirm}</p>}
-              </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1.5">Confirm Password *</label>
+                    <input type="password" value={confirm} onChange={e => setConfirm(e.target.value)}
+                      placeholder="Repeat your password" autoComplete="new-password" className={inp(errors.confirm)} />
+                    {errors.confirm && <p className="text-red-500 text-xs mt-1">{errors.confirm}</p>}
+                  </div>
+                </>
+              )}
 
               <button type="submit"
                 className="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-green-600
@@ -191,8 +276,8 @@ export default function SignupPage() {
                   className="mt-0.5 w-4 h-4 rounded accent-green-600 flex-shrink-0" />
                 <label htmlFor="terms" className="text-xs text-gray-600 leading-relaxed">
                   I agree to ISA&apos;s{" "}
-                  <span className="text-green-600 font-semibold cursor-pointer hover:underline">Terms of Service</span> and{" "}
-                  <span className="text-green-600 font-semibold cursor-pointer hover:underline">Privacy Policy</span>
+                  <Link href="/terms" className="text-green-600 font-semibold hover:underline">Terms of Service</Link> and{" "}
+                  <Link href="/privacy" className="text-green-600 font-semibold hover:underline">Privacy Policy</Link>
                 </label>
               </div>
               {errors.agreed && <p className="text-red-500 text-xs -mt-3">{errors.agreed}</p>}
@@ -219,7 +304,7 @@ export default function SignupPage() {
         </div>
 
         <p className="text-center text-xs text-white/40 mt-6">
-          Trusted by 12,000+ farmers across Nigeria&apos;s 36 states
+          Trusted by {BRAND.stats[0].value} farmers, buyers, lessors &amp; partners across Nigeria
         </p>
       </div>
     </div>

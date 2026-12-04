@@ -4,6 +4,7 @@ import { useState } from "react";
 
 interface PostListingModalProps {
   onClose: () => void;
+  onCreated?: () => void;
 }
 
 const categories = ['crops', 'livestock', 'seeds', 'fertilizer', 'equipment'];
@@ -15,9 +16,10 @@ const nigerianStates = [
   'Sokoto','Taraba','Yobe','Zamfara',
 ];
 
-export default function PostListingModal({ onClose }: PostListingModalProps) {
+export default function PostListingModal({ onClose, onCreated }: PostListingModalProps) {
   const [step, setStep] = useState(1);
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     title: '', category: 'crops', price: '', unit: '', minOrder: '',
     availableQty: '', state: 'Lagos', location: '', description: '', escrow: true,
@@ -48,7 +50,35 @@ export default function PostListingModal({ onClose }: PostListingModalProps) {
   };
 
   const handleNext = () => { if (step === 1 && validate1()) setStep(2); };
-  const handleSubmit = () => { if (validate2()) setSubmitted(true); };
+  const handleSubmit = async () => {
+    if (!validate2()) return;
+    setSaving(true);
+    try {
+      // Ensure a session cookie exists if a guest posts a free listing
+      await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "demo", name: form.name, phone: form.phone, role: "farmer" }),
+      });
+      await fetch("/api/inventory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          product: form.title.trim(),
+          quantity: Number(form.availableQty) || 1,
+          unit: form.unit.trim() || "units",
+          priceNaira: Number(form.price) || 0,
+          location: `${form.location ? `${form.location}, ` : ""}${form.state}`,
+          available: true,
+          source: "manual",
+        }),
+      });
+      onCreated?.();
+      setSubmitted(true);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (submitted) {
     return (

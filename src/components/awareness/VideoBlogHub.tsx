@@ -1,625 +1,633 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import AnimatedBackground from "@/src/components/AnimatedBackground";
+import Link from "next/link";
+import {
+  mockVideos, mockLiveSessions, CHANNEL_STATS,
+  AwarenessVideo, VideoCategory, VideoPlatform,
+} from "@/src/mocks/mockAwareness";
 
-// ── Types ─────────────────────────────────────────────────────────────
-type Platform = "youtube" | "tiktok" | "facebook";
-type VideoCategory = "All" | "Techniques" | "Pest Control" | "Comedy" | "Market Tips" | "Success Stories" | "Equipment" | "Business" | "News";
-
-interface AgroVideo {
-  id: string;
-  title: string;
-  description: string;
-  category: Exclude<VideoCategory, "All">;
-  platform: Platform;
-  externalUrl: string;
-  // YouTube video ID — replace with your real video IDs from YouTube Studio.
-  // Every embedded play is counted as a YouTube view and generates ad revenue for your channel.
-  youtubeId?: string;
-  thumb: string;
-  thumbBg: string;
-  duration: string;
-  views: string;
-  likes: string;
-  postedAt: string;
-  channel: string;
-  featured?: boolean;
-  isNew?: boolean;
-  isPremium?: boolean;
-}
-
-// ── Mock video data ───────────────────────────────────────────────────
-const VIDEOS: AgroVideo[] = [
-  // ⚠️ Replace each youtubeId with your real YouTube video ID (found in YouTube Studio > Videos).
-  // Embedded plays count as real views and generate ad revenue for your channel automatically.
-  {
-    id: "v1", title: "How to Space Your Maize for Maximum Yield — Complete Guide",
-    description: "Learn the optimal row and plant spacing for maize farming in Nigeria. Get 20–30% more yield with proper spacing techniques.",
-    category: "Techniques", platform: "youtube",
-    externalUrl: "https://www.youtube.com/@ISAPlatformNG",
-    youtubeId: "PASTE_YOUR_VIDEO_ID_HERE", // e.g. "dQw4w9WgXcQ"
-    thumb: "🌽", thumbBg: "from-green-400 to-emerald-600", duration: "14:32", views: "89K", likes: "4.2K",
-    postedAt: "2026-05-10", channel: "ISA AgroTech", featured: true,
-  },
-  {
-    id: "v2", title: "Farmer Makes ₦2M from 1 Acre of Tomatoes in 90 Days",
-    description: "Adaeze from Anambra shares her complete playbook — from seed selection to market day.",
-    category: "Success Stories", platform: "youtube",
-    externalUrl: "https://www.youtube.com/@ISAPlatformNG",
-    youtubeId: "PASTE_YOUR_VIDEO_ID_HERE",
-    thumb: "🍅", thumbBg: "from-red-400 to-orange-500", duration: "22:18", views: "312K", likes: "18.7K",
-    postedAt: "2026-05-05", channel: "ISA Farm Stories",
-  },
-  {
-    id: "v3", title: "Funniest Farm Moments of 2026 😂🚜 #AgroComedy",
-    description: "When the tractor won't start, when the goats escape, and when it rains on harvest day. Nigerian farmers know the struggle!",
-    category: "Comedy", platform: "tiktok", externalUrl: "https://www.tiktok.com/@ISAPlatformNG",
-    thumb: "😂", thumbBg: "from-pink-400 to-rose-600", duration: "0:58", views: "1.4M", likes: "92K",
-    postedAt: "2026-05-15", channel: "ISA Comedy Farm", isNew: true,
-  },
-  {
-    id: "v4", title: "How to Identify Fall Armyworm Before It Destroys Your Crops",
-    description: "Early detection signs, field scouting checklist, and organic + chemical treatment options for Nigerian farmers.",
-    category: "Pest Control", platform: "youtube",
-    externalUrl: "https://www.youtube.com/@ISAPlatformNG",
-    youtubeId: "PASTE_YOUR_VIDEO_ID_HERE",
-    thumb: "🐛", thumbBg: "from-amber-400 to-yellow-600", duration: "11:45", views: "204K", likes: "9.8K",
-    postedAt: "2026-04-28", channel: "ISA Pest Watch",
-  },
-  {
-    id: "v5", title: "Best Time to Sell Your Maize for Maximum Profit — Market Secrets",
-    description: "Post-harvest price cycles explained. When to hold, when to sell, and how to find the best-paying offtakers.",
-    category: "Market Tips", platform: "youtube",
-    externalUrl: "https://www.youtube.com/@ISAPlatformNG",
-    youtubeId: "PASTE_YOUR_VIDEO_ID_HERE",
-    thumb: "📈", thumbBg: "from-blue-400 to-indigo-600", duration: "18:04", views: "156K", likes: "7.3K",
-    postedAt: "2026-04-20", channel: "ISA Market Intelligence",
-  },
-  {
-    id: "v6", title: "25-Year-Old Nigerian Farmer Buys First Tractor — His Journey",
-    description: "Emeka from Benue started with ₦50,000 and scaled to owning his own tractor. A story of discipline and vision.",
-    category: "Success Stories", platform: "facebook", externalUrl: "https://www.facebook.com/ISAPlatformNG",
-    thumb: "🚜", thumbBg: "from-green-500 to-teal-600", duration: "28:13", views: "445K", likes: "31K",
-    postedAt: "2026-04-15", channel: "ISA Farm Stories",
-  },
-  {
-    id: "v7", title: "NPK Fertilizer Complete Guide: Ratios, Application & Timing",
-    description: "Everything you need to know about NPK — what 15-15-15 means, when to apply, and how much to use per hectare.",
-    category: "Techniques", platform: "youtube",
-    externalUrl: "https://www.youtube.com/@ISAPlatformNG",
-    youtubeId: "PASTE_YOUR_VIDEO_ID_HERE",
-    thumb: "🧪", thumbBg: "from-teal-400 to-cyan-600", duration: "16:50", views: "178K", likes: "8.9K",
-    postedAt: "2026-04-10", channel: "ISA AgroTech",
-  },
-  {
-    id: "v8", title: "Day in the Life of a Nigerian Farmer ☀️🌧️ (Part 7)",
-    description: "From 5am watering to market negotiations — unfiltered farm life in Oyo State.",
-    category: "Comedy", platform: "tiktok", externalUrl: "https://www.tiktok.com/@ISAPlatformNG",
-    thumb: "🌅", thumbBg: "from-orange-300 to-amber-500", duration: "2:34", views: "876K", likes: "67K",
-    postedAt: "2026-05-17", channel: "ISA Farm Life", isNew: true,
-  },
-  {
-    id: "v9", title: "How to Register Your Farm Business and Access Government Grants",
-    description: "Step-by-step guide to CAC registration, NIRSAL loans, and Central Bank agriculture intervention funds.",
-    category: "Business", platform: "youtube", externalUrl: "https://www.youtube.com/@ISAPlatformNG",
-    thumb: "📊", thumbBg: "from-purple-400 to-indigo-600", duration: "21:07", views: "93K", likes: "5.1K",
-    postedAt: "2026-04-05", channel: "ISA AgriFinance",
-  },
-  {
-    id: "v10", title: "Drip Irrigation Setup for Small Farms — Under ₦50,000 Budget",
-    description: "Practical irrigation guide for plots under 1 hectare. DIY setup with readily available materials.",
-    category: "Equipment", platform: "youtube", externalUrl: "https://www.youtube.com/@ISAPlatformNG",
-    thumb: "💧", thumbBg: "from-sky-400 to-blue-600", duration: "19:22", views: "267K", likes: "12.4K",
-    postedAt: "2026-03-30", channel: "ISA AgroTech",
-  },
-  {
-    id: "v11", title: "Cassava Processing to Garri: From Field to ₦500/kg",
-    description: "Value chain walkthrough — harvesting, processing, packaging, and selling at premium prices.",
-    category: "Business", platform: "facebook", externalUrl: "https://www.facebook.com/ISAPlatformNG",
-    thumb: "🥔", thumbBg: "from-amber-500 to-yellow-500", duration: "32:40", views: "388K", likes: "24.5K",
-    postedAt: "2026-03-25", channel: "ISA Agro Business",
-  },
-  {
-    id: "v12", title: "Agro News: New Government Policy on Fertilizer Subsidies 2026",
-    description: "Breaking down the new Federal Government fertiliser subsidy programme and how farmers can apply.",
-    category: "News", platform: "youtube", externalUrl: "https://www.youtube.com/@ISAPlatformNG",
-    thumb: "📰", thumbBg: "from-gray-400 to-slate-600", duration: "8:15", views: "54K", likes: "2.8K",
-    postedAt: "2026-05-18", channel: "ISA Agro News", isNew: true,
-  },
-  {
-    id: "v13", title: "Soil pH Testing at Home — No Lab Needed 🧪",
-    description: "Use readily available indicators to test your soil pH at home. Accurate results in 5 minutes.",
-    category: "Techniques", platform: "tiktok", externalUrl: "https://www.tiktok.com/@ISAPlatformNG",
-    thumb: "🌍", thumbBg: "from-lime-400 to-green-500", duration: "1:12", views: "2.1M", likes: "145K",
-    postedAt: "2026-05-12", channel: "ISA TipTok", isNew: true,
-  },
-  {
-    id: "v14", title: "How Market Women Control Farm Prices (And How to Beat Them!)",
-    description: "The secrets of farmgate vs market pricing — and negotiation tactics every farmer must know.",
-    category: "Market Tips", platform: "youtube", externalUrl: "https://www.youtube.com/@ISAPlatformNG",
-    thumb: "🏪", thumbBg: "from-rose-400 to-pink-600", duration: "24:38", views: "421K", likes: "29.3K",
-    postedAt: "2026-03-15", channel: "ISA Market Intelligence",
-  },
-  {
-    id: "v15", title: "When the Rains Come Early 😂 — Every Farmer's Nightmare",
-    description: "A comedic take on what happens when your perfectly planned harvest meets unexpected early rains.",
-    category: "Comedy", platform: "tiktok", externalUrl: "https://www.tiktok.com/@ISAPlatformNG",
-    thumb: "🌧️", thumbBg: "from-slate-400 to-blue-500", duration: "1:44", views: "3.2M", likes: "198K",
-    postedAt: "2026-05-08", channel: "ISA Comedy Farm",
-  },
-  {
-    id: "v16", title: "Mini Tractor vs Manual Labour: Real Cost Comparison for Nigerian Farmers",
-    description: "A data-driven breakdown of equipment vs labour costs across cassava, maize, and yam farming.",
-    category: "Equipment", platform: "youtube", externalUrl: "https://www.youtube.com/@ISAPlatformNG",
-    thumb: "⚙️", thumbBg: "from-zinc-400 to-gray-600", duration: "27:05", views: "112K", likes: "6.7K",
-    postedAt: "2026-03-10", channel: "ISA AgroTech",
-  },
+// ── Category config ───────────────────────────────────────────────
+const CATEGORIES: { id: VideoCategory | "All"; emoji: string }[] = [
+  { id:"All",                   emoji:"▶️" },
+  { id:"Crop Guides",           emoji:"🌱" },
+  { id:"Pest & Disease",        emoji:"🐛" },
+  { id:"Market Intelligence",   emoji:"📈" },
+  { id:"Equipment & Tech",      emoji:"🚜" },
+  { id:"Success Stories",       emoji:"⭐" },
+  { id:"Comedy & Entertainment",emoji:"😂" },
+  { id:"AgTech & Innovation",   emoji:"🤖" },
+  { id:"Live Q&A",              emoji:"🎙" },
+  { id:"Farm Business",         emoji:"💼" },
+  { id:"News",                  emoji:"📺" },
 ];
 
-// ── Platform config ───────────────────────────────────────────────────
-const PLATFORM = {
-  youtube:  { label: "YouTube",  icon: "▶", bg: "bg-red-600",    text: "text-white", border: "border-red-500",   hover: "hover:bg-red-700" },
-  tiktok:   { label: "TikTok",   icon: "♪", bg: "bg-gray-900",   text: "text-white", border: "border-gray-700",  hover: "hover:bg-gray-800" },
-  facebook: { label: "Facebook", icon: "f", bg: "bg-blue-600",   text: "text-white", border: "border-blue-500",  hover: "hover:bg-blue-700" },
+const PLATFORM_COLORS: Record<VideoPlatform, string> = {
+  YouTube: "bg-red-600",
+  TikTok:  "bg-black",
+  Facebook:"bg-blue-600",
 };
 
-const CATEGORIES: VideoCategory[] = ["All","Techniques","Pest Control","Comedy","Market Tips","Success Stories","Equipment","Business","News"];
+// ── Video Card ────────────────────────────────────────────────────
+function VideoCard({ video, onOpen }: { video: AwarenessVideo; onOpen: (v: AwarenessVideo) => void }) {
+  const [liked, setLiked] = useState(false);
 
-const CAT_EMOJI: Record<string, string> = {
-  "Techniques":"🌱","Pest Control":"🐛","Comedy":"😄","Market Tips":"💰",
-  "Success Stories":"🌟","Equipment":"🚜","Business":"📊","News":"📰",
-};
-
-const CHANNEL_STATS = [
-  { platform: "youtube"  as Platform, followers: "84.2K", label: "Subscribers", color: "text-red-400",  actionLabel: "Subscribe",     icon: "▶" },
-  { platform: "tiktok"   as Platform, followers: "214K",  label: "Followers",    color: "text-pink-400", actionLabel: "Follow",        icon: "♪" },
-  { platform: "facebook" as Platform, followers: "156K",  label: "Followers",    color: "text-blue-400", actionLabel: "Follow Page",   icon: "f" },
-];
-
-// ── Sub-components ────────────────────────────────────────────────────
-function PlatformBadge({ platform }: { platform: Platform }) {
-  const p = PLATFORM[platform];
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${p.bg} ${p.text}`}>
-      <span className="font-bold">{p.icon}</span>{p.label}
-    </span>
-  );
-}
-
-function VideoCard({ video, onExpand }: { video: AgroVideo; onExpand: (v: AgroVideo) => void }) {
-  const p = PLATFORM[video.platform];
-  return (
-    <div className="group bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden
-      hover:shadow-xl hover:-translate-y-1.5 hover:border-blue-200 transition-all duration-200 cursor-pointer"
-      onClick={() => onExpand(video)}>
+    <div className="group bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden
+                    hover:shadow-xl hover:shadow-green-500/10 hover:border-green-200 hover:-translate-y-1.5
+                    transition-all duration-300 cursor-pointer">
 
       {/* Thumbnail */}
-      <div className={`relative h-44 bg-gradient-to-br ${video.thumbBg} flex items-center justify-center overflow-hidden`}>
-        <span className="text-6xl transition-transform duration-300 group-hover:scale-110 select-none">
-          {video.thumb}
+      <div className="relative h-40 bg-gradient-to-br from-gray-800 to-gray-700 flex items-center justify-center overflow-hidden"
+           onClick={() => onOpen(video)}>
+        <span className="text-6xl drop-shadow-lg group-hover:scale-110 transition-transform duration-300">
+          {video.thumbnail}
         </span>
 
-        {/* Play overlay */}
-        <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
-          <div className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center shadow-xl
-            transform scale-90 group-hover:scale-100 transition-transform duration-200">
-            <span className="text-xl ml-1">▶</span>
+        {/* Overlay on hover */}
+        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-200
+                        flex items-center justify-center">
+          <div className="w-14 h-14 bg-white/90 rounded-full flex items-center justify-center shadow-lg">
+            <div className="w-0 h-0 border-t-[10px] border-b-[10px] border-l-[18px] border-transparent border-l-red-600 ml-1" />
           </div>
         </div>
 
         {/* Duration */}
-        <span className="absolute bottom-2 right-2 bg-black/75 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+        <div className="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
           {video.duration}
-        </span>
+        </div>
 
-        {/* Badges */}
-        <div className="absolute top-2 left-2 flex gap-1 flex-wrap">
-          <PlatformBadge platform={video.platform} />
-          {video.isNew && (
-            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-green-500 text-white animate-pulse">NEW</span>
+        {/* Platform badge */}
+        <div className={`absolute top-2 left-2 ${PLATFORM_COLORS[video.platform]} text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full`}>
+          {video.platform}
+        </div>
+
+        {/* Sponsored */}
+        {video.sponsored && (
+          <div className="absolute top-2 right-2 bg-amber-400 text-amber-900 text-[9px] font-extrabold px-2 py-0.5 rounded-full">
+            Sponsored
+          </div>
+        )}
+
+        {/* Category pill */}
+        <div className="absolute bottom-2 left-2 bg-white/15 backdrop-blur-sm text-white text-[9px] font-semibold px-2 py-0.5 rounded-full border border-white/20">
+          {CATEGORIES.find(c => c.id === video.category)?.emoji} {video.category}
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="p-3.5">
+        <h3 className="font-bold text-gray-800 text-sm leading-snug line-clamp-2 mb-2 group-hover:text-green-700 transition-colors"
+            onClick={() => onOpen(video)}>
+          {video.title}
+        </h3>
+
+        {/* Stats row */}
+        <div className="flex items-center justify-between text-[11px] text-gray-400 mb-3">
+          <span>👁 {video.views}</span>
+          <span>❤️ {video.likes}</span>
+          <span>{video.daysAgo}d ago</span>
+        </div>
+
+        {/* Affiliate links */}
+        {video.affiliateProducts && video.affiliateProducts.length > 0 && (
+          <div className="flex flex-wrap gap-1 mb-3">
+            {video.affiliateProducts.map(p => (
+              <Link key={p.href} href={p.href}
+                className="text-[10px] bg-green-50 text-green-700 border border-green-200 px-2 py-0.5 rounded-full font-semibold
+                           hover:bg-green-100 transition-colors">
+                🔗 {p.name}
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {/* Primary CTA — opens embedded player (view is tracked automatically) */}
+        <button
+          onClick={e => { e.stopPropagation(); onOpen(video); }}
+          className="flex items-center justify-center gap-2 w-full py-2 bg-red-600 text-white rounded-xl text-xs font-extrabold
+                     hover:bg-red-700 hover:shadow-md hover:-translate-y-0.5 transition-all active:scale-95">
+          <svg className="w-3.5 h-3.5 fill-white" viewBox="0 0 24 24">
+            <path d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+          </svg>
+          ▶ Watch
+        </button>
+
+        {/* Secondary actions */}
+        <div className="flex gap-2 mt-2">
+          <button onClick={() => setLiked(l => !l)}
+            className={`flex-1 py-1.5 rounded-lg text-xs font-semibold transition-all border
+              ${liked ? "bg-red-50 text-red-600 border-red-200" : "bg-gray-50 text-gray-600 border-gray-200 hover:border-gray-300"}`}>
+            {liked ? "❤️ Liked" : "🤍 Like"}
+          </button>
+          <button onClick={() => onOpen(video)}
+            className="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-gray-50 text-gray-600 border border-gray-200 hover:border-green-300 hover:text-green-700 transition-all">
+            ▶ Preview
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Featured video card (hero size) ──────────────────────────────
+function FeaturedCard({ video, onOpen }: { video: AwarenessVideo; onOpen: (v: AwarenessVideo) => void }) {
+  return (
+    <div className="relative bg-gradient-to-br from-gray-900 to-gray-800 rounded-3xl overflow-hidden shadow-2xl
+                    hover:shadow-green-500/20 transition-all duration-300 group cursor-pointer"
+         onClick={() => onOpen(video)}>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="text-[120px] opacity-20">{video.thumbnail}</span>
+      </div>
+
+      {/* Content overlay */}
+      <div className="relative z-10 p-6 sm:p-8 flex flex-col justify-end min-h-[280px]">
+        <div className="flex items-center gap-2 mb-3">
+          <span className="bg-red-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full">YouTube</span>
+          <span className="bg-white/20 text-white text-[10px] font-semibold px-2 py-1 rounded-full">
+            {CATEGORIES.find(c => c.id === video.category)?.emoji} {video.category}
+          </span>
+          {video.featured && (
+            <span className="bg-amber-400 text-amber-900 text-[10px] font-extrabold px-2 py-1 rounded-full">⭐ Featured</span>
           )}
         </div>
 
-        {/* Category */}
-        <span className="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/90 text-gray-700">
-          {CAT_EMOJI[video.category]} {video.category}
-        </span>
+        <h2 className="text-xl sm:text-2xl font-extrabold text-white mb-2 leading-tight">{video.title}</h2>
+        <p className="text-gray-300 text-sm line-clamp-2 mb-4">{video.description}</p>
+
+        <div className="flex items-center gap-4 text-sm text-gray-400 mb-5">
+          <span>👁 {video.views} views</span>
+          <span>❤️ {video.likes}</span>
+          <span>⏱ {video.duration}</span>
+        </div>
+
+        <div className="flex gap-3">
+          <button onClick={() => onOpen(video)}
+             className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white rounded-xl font-extrabold text-sm
+                        hover:bg-red-700 hover:shadow-lg hover:-translate-y-0.5 transition-all shadow-md active:scale-95">
+            <svg className="w-4 h-4 fill-white shrink-0" viewBox="0 0 24 24">
+              <path d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+            </svg>
+            ▶ Watch Now
+          </button>
+        </div>
       </div>
+    </div>
+  );
+}
 
-      {/* Info */}
-      <div className="p-4">
-        <h3 className="font-bold text-gray-800 text-sm leading-snug line-clamp-2
-          group-hover:text-blue-700 transition-colors duration-200 mb-1.5">
-          {video.title}
-        </h3>
-        <p className="text-[11px] text-gray-500 line-clamp-2 mb-3 leading-relaxed">{video.description}</p>
+// ── Video preview modal ───────────────────────────────────────────
+function VideoModal({ video, onClose }: { video: AwarenessVideo; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+         style={{ background:"rgba(0,0,0,0.85)", backdropFilter:"blur(8px)" }}
+         onClick={onClose}>
+      <div className="w-full max-w-2xl bg-gray-900 rounded-3xl overflow-hidden shadow-2xl"
+           onClick={e => e.stopPropagation()}
+           style={{ animation:"modalPop 0.3s cubic-bezier(0.16,1,0.3,1)" }}>
 
-        <div className="flex items-center justify-between text-[10px] text-gray-400 mb-3">
-          <span className="font-semibold text-gray-600 truncate">{video.channel}</span>
-          <div className="flex items-center gap-2 flex-shrink-0">
+        {/* Embedded player or thumbnail */}
+        <div className="relative bg-black" style={{ paddingTop:"56.25%" }}>
+          {video.youtubeId ? (
+            <iframe
+              className="absolute inset-0 w-full h-full"
+              src={`https://www.youtube.com/embed/${video.youtubeId}?autoplay=1&rel=0&modestbranding=1`}
+              title={video.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center bg-gray-800">
+              <span className="text-8xl">{video.thumbnail}</span>
+            </div>
+          )}
+          <button onClick={onClose}
+            className="absolute top-3 right-3 w-9 h-9 bg-black/60 hover:bg-black rounded-full flex items-center justify-center text-white transition-all z-10">
+            ✕
+          </button>
+        </div>
+
+        {/* Info */}
+        <div className="p-5">
+          <h3 className="font-extrabold text-white text-lg mb-2">{video.title}</h3>
+          <p className="text-gray-400 text-sm mb-4 line-clamp-3">{video.description}</p>
+
+          <div className="flex items-center gap-3 text-xs text-gray-500 mb-4 flex-wrap">
             <span>👁 {video.views}</span>
             <span>❤️ {video.likes}</span>
+            <span>💬 {video.comments}</span>
+            <span>⏱ {video.duration}</span>
+            {video.sponsored && <span className="bg-amber-400/20 text-amber-400 px-2 py-0.5 rounded-full">Sponsored by {video.sponsoredBy}</span>}
+          </div>
+
+          {/* Affiliate links in modal */}
+          {video.affiliateProducts && video.affiliateProducts.length > 0 && (
+            <div className="mb-4 flex flex-wrap gap-2">
+              <p className="text-xs text-gray-500 w-full">Products mentioned in this video:</p>
+              {video.affiliateProducts.map(p => (
+                <Link key={p.href} href={p.href} onClick={onClose}
+                  className="text-xs bg-green-900/40 text-green-400 border border-green-800 px-3 py-1.5 rounded-lg font-semibold hover:bg-green-900/60 transition-colors">
+                  🔗 {p.name}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          <div className="flex gap-3">
+            <a href={video.youtubeUrl} target="_blank" rel="noopener noreferrer"
+              className="flex-1 flex items-center justify-center gap-2 py-3 bg-red-600 text-white rounded-xl font-extrabold text-sm
+                         hover:bg-red-700 transition-all shadow-md hover:-translate-y-0.5 active:scale-95">
+              <svg className="w-4 h-4 fill-white" viewBox="0 0 24 24">
+                <path d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+              </svg>
+              Open Full Video
+            </a>
+            <button onClick={onClose}
+              className="px-4 py-3 bg-gray-800 text-gray-400 rounded-xl font-bold text-sm hover:bg-gray-700 transition-all">
+              Close
+            </button>
           </div>
         </div>
+      </div>
+      <style>{`@keyframes modalPop{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}`}</style>
+    </div>
+  );
+}
 
-        {/* Watch button */}
-        <a
-          href={video.externalUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={e => e.stopPropagation()}
-          className={`flex items-center justify-center gap-1.5 w-full py-2 rounded-xl text-xs font-bold
-            ${p.bg} ${p.text} ${p.hover} transition-all duration-150 active:scale-95 shadow-sm hover:shadow-md`}
-        >
-          <span>{p.icon}</span> Watch on {p.label}
+// ── Live sessions strip ───────────────────────────────────────────
+function LiveSessionsStrip() {
+  const [reminded, setReminded] = useState<string[]>([]);
+
+  return (
+    <div className="bg-gradient-to-r from-red-600 to-rose-600 rounded-3xl p-6 mb-8 text-white">
+      <div className="flex items-center gap-3 mb-5">
+        <div className="w-3 h-3 bg-white rounded-full animate-pulse" />
+        <h3 className="font-extrabold text-lg">Upcoming Live Sessions</h3>
+        <a href={CHANNEL_STATS.youtubeUrl} target="_blank" rel="noopener noreferrer"
+          className="ml-auto text-xs bg-white/20 text-white px-3 py-1.5 rounded-full border border-white/30 hover:bg-white/30 transition-all font-bold">
+          Subscribe to get notified →
         </a>
       </div>
-    </div>
-  );
-}
-
-function FeaturedCard({ video, onExpand }: { video: AgroVideo; onExpand: (v: AgroVideo) => void }) {
-  const p = PLATFORM[video.platform];
-  return (
-    <div className={`relative rounded-2xl overflow-hidden bg-gradient-to-br ${video.thumbBg} shadow-xl cursor-pointer group`}
-      onClick={() => onExpand(video)}>
-      <AnimatedBackground variant="green" density="light" className="opacity-30" />
-      <div className="relative z-10 p-8 flex flex-col md:flex-row gap-8 items-center">
-
-        {/* Thumb + play button */}
-        <div className="relative flex-shrink-0">
-          <div className="text-8xl md:text-9xl transition-transform duration-300 group-hover:scale-105 select-none">
-            {video.thumb}
-          </div>
-          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-            <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-2xl
-              transform scale-90 group-hover:scale-100 transition-transform duration-200">
-              <span className="text-2xl ml-1 text-gray-800">▶</span>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {mockLiveSessions.map(session => (
+          <div key={session.id} className="bg-white/15 backdrop-blur-sm rounded-2xl p-4 border border-white/20 hover:bg-white/20 transition-all">
+            <div className="text-3xl mb-2">{session.emoji}</div>
+            <h4 className="font-extrabold text-sm mb-1 line-clamp-2">{session.title}</h4>
+            <p className="text-red-200 text-xs mb-1">{session.expert} · {session.expertTitle}</p>
+            <p className="text-red-100 text-[10px] mb-3">📅 {session.date} · {session.time}</p>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-red-200">👥 {session.registrations.toLocaleString()} registered</span>
+              <button
+                onClick={() => setReminded(r => r.includes(session.id) ? r.filter(x => x !== session.id) : [...r, session.id])}
+                className={`text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg transition-all active:scale-95
+                  ${reminded.includes(session.id) ? "bg-white text-red-600" : "bg-white/25 text-white hover:bg-white/35 border border-white/30"}`}>
+                {reminded.includes(session.id) ? "✓ Reminded" : "🔔 Remind Me"}
+              </button>
             </div>
           </div>
-        </div>
-
-        <div className="flex-1 text-white">
-          <div className="flex items-center gap-2 mb-3 flex-wrap">
-            <span className="text-xs font-extrabold bg-yellow-400 text-yellow-900 px-3 py-1 rounded-full">⭐ FEATURED THIS WEEK</span>
-            <PlatformBadge platform={video.platform} />
-            <span className="text-xs font-bold bg-white/20 text-white px-2 py-0.5 rounded-full">
-              {CAT_EMOJI[video.category]} {video.category}
-            </span>
-          </div>
-          <h2 className="text-2xl md:text-3xl font-extrabold leading-tight mb-3 group-hover:text-white/90 transition-colors">
-            {video.title}
-          </h2>
-          <p className="text-white/80 text-sm leading-relaxed mb-4 max-w-xl">{video.description}</p>
-          <div className="flex items-center gap-4 text-white/70 text-xs mb-5">
-            <span>👁 {video.views} views</span>
-            <span>❤️ {video.likes} likes</span>
-            <span>⏱ {video.duration}</span>
-            <span>📅 {video.postedAt}</span>
-          </div>
-          <div className="flex gap-3 flex-wrap" onClick={e => e.stopPropagation()}>
-            <button
-              onClick={() => onExpand(video)}
-              className="flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm shadow-lg
-                bg-white text-gray-900 hover:bg-gray-100 hover:shadow-xl hover:-translate-y-0.5 transition-all active:scale-95"
-            >
-              ▶ Play Video
-            </button>
-            <a href={video.externalUrl} target="_blank" rel="noopener noreferrer"
-              className={`flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm shadow-lg
-                ${p.bg} ${p.text} ${p.hover} hover:shadow-xl hover:-translate-y-0.5 transition-all active:scale-95`}>
-              <span>{p.icon}</span> Open on {p.label}
-            </a>
-            <a href="https://www.youtube.com/@ISAPlatformNG" target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-sm
-                bg-white/20 text-white hover:bg-white/30 border border-white/30 hover:shadow-md transition-all active:scale-95">
-              🔔 Subscribe
-            </a>
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   );
 }
 
-function VideoDetailModal({ video, onClose }: { video: AgroVideo; onClose: () => void }) {
-  const p = PLATFORM[video.platform];
-  const canEmbed = video.platform === "youtube" && video.youtubeId && !video.youtubeId.startsWith("PASTE");
+// ── Creator submission form ───────────────────────────────────────
+function CreatorSubmit() {
+  const [form, setForm] = useState({ name:"", phone:"", videoUrl:"", category:"Crop Guides", description:"", platform:"YouTube" });
+  const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const up = (k: string, v: string) => setForm(f => ({ ...f, [k]: v }));
+  const inp = "w-full px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-sm text-white placeholder-white/50 focus:outline-none focus:ring-2 focus:ring-white/40 transition-all";
 
-  // YouTube embed URL — plays ON this platform, but every view + ad impression
-  // is counted by YouTube and ad revenue flows to your YouTube channel.
-  // ?rel=0          — no competitor videos in end-screen
-  // ?modestbranding — smaller YouTube logo
-  // ?autoplay=1     — starts immediately when modal opens
-  const embedUrl = canEmbed
-    ? `https://www.youtube.com/embed/${video.youtubeId}?autoplay=1&rel=0&modestbranding=1`
-    : null;
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setTimeout(() => { setSubmitted(true); setLoading(false); }, 1200);
+  };
 
   return (
-    <>
-      <style>{`@keyframes modalPop{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}`}</style>
-      <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-4"
-        style={{ background: "rgba(0,0,0,0.85)", backdropFilter: "blur(8px)" }}
-        onClick={onClose}
-      >
-        <div
-          className="bg-black rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden"
-          style={{ animation: "modalPop 0.2s cubic-bezier(0.175,0.885,0.32,1.275)" }}
-          onClick={e => e.stopPropagation()}
-        >
-          {/* ── Video player area ── */}
-          <div className="relative w-full bg-black" style={{ paddingTop: "56.25%" /* 16:9 */ }}>
-
-            {canEmbed ? (
-              // ✅ YouTube iframe — views + ads counted by YouTube, revenue to your channel
-              <iframe
-                className="absolute inset-0 w-full h-full rounded-t-2xl"
-                src={embedUrl!}
-                title={video.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-              />
-            ) : (
-              // Fallback for TikTok, Facebook, or missing YouTube ID
-              <div className={`absolute inset-0 bg-gradient-to-br ${video.thumbBg} flex flex-col items-center justify-center gap-4`}>
-                <span className="text-8xl select-none">{video.thumb}</span>
-                {video.platform === "youtube" && (
-                  <p className="text-white/70 text-xs text-center px-8 max-w-sm">
-                    Add your YouTube video ID to <code className="bg-white/20 px-1 rounded">youtubeId</code> in the mock data to embed this video directly.
-                  </p>
-                )}
-              </div>
-            )}
-
-            {/* Close button — always on top */}
-            <button
-              onClick={onClose}
-              className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/60 hover:bg-black/80
-                flex items-center justify-center text-white text-lg transition-all active:scale-90"
-            >
-              ✕
-            </button>
-
-            {/* Platform badge */}
-            <div className="absolute top-3 left-3 z-10">
-              <PlatformBadge platform={video.platform} />
-            </div>
+    <div className="bg-gradient-to-br from-green-800 via-green-700 to-emerald-700 rounded-3xl p-6 sm:p-8">
+      <div className="max-w-2xl mx-auto">
+        <div className="text-center mb-6">
+          <div className="text-4xl mb-3">🎬</div>
+          <h3 className="text-2xl font-extrabold text-white mb-2">Submit Your Farming Video</h3>
+          <p className="text-green-200 text-sm">
+            Got a great farming tip, success story, or comedy skit? Submit it to <strong className="text-white">ISA FarmTV</strong>.
+            Selected videos are uploaded to our YouTube channel and you earn a share of the ad revenue.
+          </p>
+          <div className="flex justify-center gap-4 mt-3 text-xs text-green-300">
+            {["💰 Revenue share", "✅ Free promotion", "📢 84K+ audience", "🌍 Africa-wide reach"].map(b => (
+              <span key={b}>{b}</span>
+            ))}
           </div>
+        </div>
 
-          {/* ── Info bar ── */}
-          <div className="p-5 bg-gray-950 text-white">
-            <div className="flex items-start justify-between gap-3 mb-2">
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                  <span className="text-[10px] font-bold bg-white/10 text-white/70 px-2 py-0.5 rounded-full">
-                    {CAT_EMOJI[video.category]} {video.category}
+        {submitted ? (
+          <div className="bg-white/10 rounded-2xl p-8 text-center">
+            <div className="text-5xl mb-3">🎉</div>
+            <h4 className="text-xl font-extrabold text-white mb-2">Video Submitted!</h4>
+            <p className="text-green-200 text-sm">Our team reviews submissions within 48 hours. We'll reach you on WhatsApp if your video is selected.</p>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              { k:"name",  label:"Your Full Name",       ph:"Emeka Nwosu" },
+              { k:"phone", label:"WhatsApp Number",      ph:"+234 800 000 0000" },
+            ].map(({ k, label, ph }) => (
+              <div key={k}>
+                <label className="block text-xs font-semibold text-green-300 mb-1">{label}</label>
+                <input placeholder={ph} value={form[k as keyof typeof form]}
+                  onChange={e => up(k, e.target.value)} className={inp} required />
+              </div>
+            ))}
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-green-300 mb-1">Video Link (YouTube, TikTok, Google Drive)</label>
+              <input type="url" placeholder="https://youtube.com/watch?v=..." value={form.videoUrl}
+                onChange={e => up("videoUrl", e.target.value)} className={inp} required />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-green-300 mb-1">Category</label>
+              <select value={form.category} onChange={e => up("category", e.target.value)}
+                className={`${inp} bg-green-800/50`}>
+                {CATEGORIES.filter(c => c.id !== "All").map(c => (
+                  <option key={c.id} value={c.id}>{c.emoji} {c.id}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-green-300 mb-1">Original Platform</label>
+              <select value={form.platform} onChange={e => up("platform", e.target.value)}
+                className={`${inp} bg-green-800/50`}>
+                {["YouTube","TikTok","Facebook","Recorded (not posted)"].map(p => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-green-300 mb-1">Brief Description</label>
+              <textarea rows={3} placeholder="What is your video about? What will viewers learn or enjoy?"
+                value={form.description} onChange={e => up("description", e.target.value)}
+                className={`${inp} resize-none`} required />
+            </div>
+
+            <div className="sm:col-span-2">
+              <button type="submit" disabled={loading}
+                className={`w-full py-4 rounded-xl font-extrabold text-sm transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 active:scale-95
+                  ${loading ? "bg-white/20 text-white cursor-wait" : "bg-white text-green-700 hover:bg-green-50"}`}>
+                {loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <span className="w-4 h-4 border-2 border-green-700 border-t-transparent rounded-full animate-spin" />
+                    Submitting…
                   </span>
-                  <span className="text-[10px] text-white/50">{video.channel}</span>
-                  <span className="text-[10px] text-white/40">· {video.postedAt}</span>
-                  {video.isNew && (
-                    <span className="text-[10px] font-extrabold bg-green-500 text-white px-2 py-0.5 rounded-full animate-pulse">NEW</span>
-                  )}
-                </div>
-                <h3 className="font-extrabold text-white text-base leading-snug">{video.title}</h3>
-              </div>
+                ) : "🎬 Submit My Video →"}
+              </button>
+              <p className="text-center text-[11px] text-green-400 mt-2">
+                By submitting you agree to ISA FarmTV's content usage terms. Revenue sharing details sent on selection.
+              </p>
             </div>
-
-            <p className="text-sm text-white/60 leading-relaxed mb-4 line-clamp-2">{video.description}</p>
-
-            <div className="flex items-center gap-4 text-xs text-white/50 mb-4">
-              <span>👁 {video.views} views</span>
-              <span>❤️ {video.likes} likes</span>
-              <span>⏱ {video.duration}</span>
-            </div>
-
-            {/* Action row */}
-            <div className="flex gap-2 flex-wrap">
-              {/* For non-YouTube or missing ID: open on platform */}
-              {!canEmbed && (
-                <a
-                  href={video.externalUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-bold text-sm shadow-md
-                    ${p.bg} ${p.text} ${p.hover} hover:shadow-lg hover:-translate-y-0.5 transition-all active:scale-95`}
-                >
-                  <span>{p.icon}</span> Watch on {p.label}
-                </a>
-              )}
-
-
-              {/* Subscribe CTA */}
-              <a
-                href="https://www.youtube.com/@ISAPlatformNG"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-bold text-sm
-                  bg-red-600 text-white hover:bg-red-700 hover:shadow-md transition-all active:scale-95"
-              >
-                🔔 Subscribe
-              </a>
-            </div>
-
-            <p className="text-[10px] text-white/30 mt-3 text-center">
-              {canEmbed
-                ? "This video plays here on ISA — views & ad revenue are counted by YouTube for our channel."
-                : "Watching on the platform supports ISA. Like, share & subscribe to keep content free."}
-            </p>
-          </div>
-        </div>
+          </form>
+        )}
       </div>
-    </>
+    </div>
   );
 }
 
-// ── Main component ────────────────────────────────────────────────────
-export default function VideoBlogHub() {
-  const [category, setCategory] = useState<VideoCategory>("All");
-  const [platform, setPlatform] = useState<Platform | "all">("all");
-  const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<AgroVideo | null>(null);
-  const [showAll, setShowAll] = useState(false);
+// ── Newsletter / notification capture ─────────────────────────────
+function NotificationCapture() {
+  const [email, setEmail] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [done, setDone] = useState(false);
 
-  const featured = VIDEOS.find(v => v.featured)!;
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setDone(true);
+  };
+
+  return (
+    <div className="bg-gray-900 rounded-3xl p-6 sm:p-8 text-center">
+      <div className="text-3xl mb-3">🔔</div>
+      <h3 className="text-xl font-extrabold text-white mb-2">Never Miss a Video</h3>
+      <p className="text-gray-400 text-sm mb-6 max-w-md mx-auto">
+        Get notified when ISA FarmTV uploads new videos — on WhatsApp or email. No spam, ever.
+      </p>
+      {done ? (
+        <div className="bg-green-900/40 border border-green-700 rounded-2xl px-6 py-4 text-center">
+          <p className="text-green-400 font-bold">✅ You're subscribed! Check WhatsApp for confirmation.</p>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
+          <input type="tel" value={whatsapp} onChange={e => setWhatsapp(e.target.value)}
+            placeholder="WhatsApp number"
+            className="flex-1 px-4 py-3 bg-white/10 border border-white/20 rounded-xl text-sm text-white placeholder-gray-500
+                       focus:outline-none focus:ring-2 focus:ring-green-500 transition-all" required />
+          <button type="submit"
+            className="px-6 py-3 bg-green-600 text-white rounded-xl font-extrabold text-sm hover:bg-green-700 transition-all shadow-md hover:-translate-y-0.5 active:scale-95 shrink-0">
+            🔔 Notify Me
+          </button>
+        </form>
+      )}
+      <p className="text-gray-600 text-xs mt-3">
+        Or <a href={CHANNEL_STATS.youtubeUrl} target="_blank" rel="noopener noreferrer"
+              className="text-red-400 hover:underline font-semibold">subscribe on YouTube</a> directly
+      </p>
+    </div>
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────
+export default function VideoBlogHub() {
+  const [category, setCategory] = useState<VideoCategory | "All">("All");
+  const [platform, setPlatform] = useState<VideoPlatform | "All">("All");
+  const [search, setSearch]     = useState("");
+  const [sort, setSort]         = useState<"latest" | "popular" | "trending">("popular");
+  const [visible, setVisible]   = useState(8);
+  const [selectedVideo, setSelectedVideo] = useState<AwarenessVideo | null>(null);
+
+  const featured = mockVideos.find(v => v.featured) ?? mockVideos[0];
 
   const filtered = useMemo(() => {
-    let list = VIDEOS.filter(v => !v.featured);
+    let list = mockVideos.filter(v => !v.featured);
     if (category !== "All") list = list.filter(v => v.category === category);
-    if (platform !== "all") list = list.filter(v => v.platform === platform);
+    if (platform !== "All") list = list.filter(v => v.platform === platform);
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter(v =>
         v.title.toLowerCase().includes(q) ||
         v.description.toLowerCase().includes(q) ||
-        v.category.toLowerCase().includes(q) ||
-        v.channel.toLowerCase().includes(q)
+        v.tags.some(t => t.toLowerCase().includes(q))
       );
     }
+    if (sort === "popular")  list.sort((a,b) => parseFloat(b.views) - parseFloat(a.views));
+    if (sort === "latest")   list.sort((a,b) => a.daysAgo - b.daysAgo);
+    if (sort === "trending") list.sort((a,b) => parseInt(b.likes) - parseInt(a.likes));
     return list;
-  }, [category, platform, search]);
+  }, [category, platform, search, sort]);
 
-  const visible = showAll ? filtered : filtered.slice(0, 6);
+  const totalViews = mockVideos.reduce((s, v) => s + parseFloat(v.views.replace("K","000").replace("M","000000")), 0);
 
   return (
-    <div className="py-12 px-6 bg-gradient-to-b from-gray-50 via-white to-gray-50">
-      <div className="max-w-7xl mx-auto space-y-10">
-
-        {/* ── Channel Hero ── */}
-        <div className="relative bg-gradient-to-br from-gray-900 via-gray-800 to-black rounded-3xl overflow-hidden">
-          <AnimatedBackground variant="blue" density="medium" />
-          <div className="relative z-10 p-8">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-              <div>
-                <div className="inline-flex items-center gap-2 bg-white/10 text-white text-xs font-bold px-3 py-1.5 rounded-full mb-3 border border-white/20">
-                  <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                  Live Across 3 Platforms
+    <div>
+      {/* ── Channel header ── */}
+      <div className="bg-gradient-to-br from-gray-950 to-gray-900 rounded-3xl p-6 sm:p-8 mb-8 text-white">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 mb-6">
+          {/* Channel avatar */}
+          <div className="w-20 h-20 bg-gradient-to-br from-red-600 to-red-500 rounded-2xl flex items-center justify-center text-4xl shadow-lg shrink-0">
+            🌾
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
+              <h2 className="text-2xl font-extrabold">{CHANNEL_STATS.name}</h2>
+              <span className="text-gray-400 text-sm">{CHANNEL_STATS.handle}</span>
+              <span className="bg-red-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full">YouTube</span>
+            </div>
+            <p className="text-gray-400 text-sm mb-3 line-clamp-2">{CHANNEL_STATS.description}</p>
+            <div className="flex flex-wrap gap-4 text-sm">
+              {[
+                ["👥", CHANNEL_STATS.subscribers, "Subscribers"],
+                ["👁",  CHANNEL_STATS.totalViews,  "Total Views"],
+                ["🎬", `${CHANNEL_STATS.totalVideos}+`, "Videos"],
+                ["📅", `Since ${CHANNEL_STATS.joinedYear}`, ""],
+              ].map(([icon, val, label]) => (
+                <div key={label as string} className="text-center">
+                  <div className="font-extrabold text-white">{icon} {val}</div>
+                  {label && <div className="text-[10px] text-gray-500">{label}</div>}
                 </div>
-                <h2 className="text-3xl md:text-4xl font-extrabold text-white mb-2">ISA Agro Media Hub</h2>
-                <p className="text-white/70 text-sm max-w-lg">
-                  Farm techniques, market intelligence, success stories, and comedy — free for every Nigerian farmer. Watch on your favourite platform and help us grow!
-                </p>
-              </div>
-
-              {/* Channel stats */}
-              <div className="flex flex-wrap gap-3">
-                {CHANNEL_STATS.map(s => (
-                  <div key={s.platform} className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-2xl px-5 py-4 text-center
-                    hover:bg-white/20 hover:scale-105 transition-all duration-200 cursor-default min-w-[110px]">
-                    <span className={`text-2xl font-extrabold ${s.color}`}>{s.followers}</span>
-                    <p className="text-white/60 text-[10px] mt-0.5">{s.label}</p>
-                    <a href={
-                      s.platform === "youtube" ? "https://www.youtube.com/@ISAPlatformNG"
-                      : s.platform === "tiktok" ? "https://www.tiktok.com/@ISAPlatformNG"
-                      : "https://www.facebook.com/ISAPlatformNG"
-                    } target="_blank" rel="noopener noreferrer"
-                      className={`mt-2 flex items-center justify-center gap-1 text-[10px] font-bold px-2 py-1 rounded-lg
-                        ${PLATFORM[s.platform].bg} ${PLATFORM[s.platform].text} ${PLATFORM[s.platform].hover}
-                        transition-all active:scale-95`}>
-                      {PLATFORM[s.platform].icon} {s.actionLabel}
-                    </a>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Revenue message */}
-            <div className="mt-6 bg-white/5 border border-white/15 rounded-xl px-5 py-3 flex flex-wrap items-center gap-3">
-              <span className="text-yellow-400 text-lg">💡</span>
-              <p className="text-white/80 text-xs leading-relaxed">
-                <strong className="text-white">Support us for free:</strong> Watching our YouTube videos, liking, commenting, and subscribing earns us ad revenue that funds free agro education for all Nigerian farmers. No payment needed — just a click!
-              </p>
+              ))}
             </div>
           </div>
-        </div>
-
-        {/* ── Featured Video ── */}
-        <FeaturedCard video={featured} onExpand={setSelected} />
-
-        {/* ── Filters ── */}
-        <div className="space-y-3">
-          {/* Search */}
-          <div className="relative max-w-md">
-            <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input value={search} onChange={e => setSearch(e.target.value)}
-              placeholder="Search videos, topics, channels…"
-              className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-white
-                focus:outline-none focus:ring-2 focus:ring-green-400 hover:border-green-300 transition-all" />
-          </div>
-
-          {/* Category filter */}
-          <div className="flex gap-1.5 flex-wrap">
-            {CATEGORIES.map(cat => (
-              <button key={cat} onClick={() => setCategory(cat)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-150 active:scale-95
-                  ${category === cat
-                    ? "bg-green-600 text-white shadow-md"
-                    : "bg-white border border-gray-200 text-gray-600 hover:border-green-300 hover:text-green-700 hover:shadow-sm"}`}>
-                {cat === "All" ? "🎬 All" : `${CAT_EMOJI[cat]} ${cat}`}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* ── Video Grid ── */}
-        {filtered.length === 0 ? (
-          <div className="text-center py-16 text-gray-400">
-            <div className="text-5xl mb-3">🎬</div>
-            <p className="font-semibold">No videos found</p>
-            <p className="text-sm mt-1">Try adjusting your filters or search terms.</p>
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {visible.map(v => <VideoCard key={v.id} video={v} onExpand={setSelected} />)}
-            </div>
-
-            {!showAll && filtered.length > 6 && (
-              <div className="text-center pt-2">
-                <button onClick={() => setShowAll(true)}
-                  className="px-8 py-3 bg-green-600 text-white rounded-xl font-bold text-sm
-                    hover:bg-green-700 hover:shadow-lg hover:-translate-y-0.5 shadow-md transition-all active:scale-95">
-                  Show {filtered.length - 6} More Videos
-                </button>
-              </div>
-            )}
-
-            <p className="text-xs text-gray-400 text-right">
-              Showing {visible.length} of {filtered.length} video{filtered.length !== 1 ? "s" : ""}
-            </p>
-          </>
-        )}
-
-        {/* ── Subscribe CTA strip ── */}
-        <div className="bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 rounded-2xl p-6 text-white relative overflow-hidden">
-          <AnimatedBackground variant="green" density="light" className="opacity-30" />
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <h3 className="text-xl font-extrabold mb-1">Never Miss a Farm Video 🌾</h3>
-              <p className="text-green-100 text-sm">New videos every week — techniques, prices, comedy, and farm news. Free forever.</p>
-            </div>
-            <div className="flex gap-2 flex-wrap">
-              {(["youtube","tiktok","facebook"] as Platform[]).map(pl => (
-                <a key={pl} href={
-                  pl === "youtube" ? "https://www.youtube.com/@ISAPlatformNG"
-                  : pl === "tiktok" ? "https://www.tiktok.com/@ISAPlatformNG"
-                  : "https://www.facebook.com/ISAPlatformNG"
-                } target="_blank" rel="noopener noreferrer"
-                  className={`flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold shadow-md
-                    ${PLATFORM[pl].bg} ${PLATFORM[pl].text} ${PLATFORM[pl].hover}
-                    hover:shadow-lg hover:-translate-y-0.5 transition-all active:scale-95`}>
-                  <span>{PLATFORM[pl].icon}</span>{PLATFORM[pl].label}
+          <div className="flex flex-col gap-2 shrink-0">
+            <a href={CHANNEL_STATS.youtubeUrl} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-2 px-5 py-3 bg-red-600 text-white rounded-xl font-extrabold text-sm
+                         hover:bg-red-700 hover:shadow-lg hover:-translate-y-0.5 transition-all shadow-md active:scale-95">
+              <svg className="w-4 h-4 fill-white" viewBox="0 0 24 24">
+                <path d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 00.5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 002.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 002.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/>
+              </svg>
+              Subscribe on YouTube
+            </a>
+            <div className="flex gap-2">
+              {[
+                { href: CHANNEL_STATS.tiktokUrl,   label:"TikTok",   emoji:"📱" },
+                { href: CHANNEL_STATS.facebookUrl,  label:"Facebook", emoji:"👥" },
+              ].map(s => (
+                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer"
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-white/10 text-white rounded-xl text-xs font-bold border border-white/15
+                             hover:bg-white/20 transition-all active:scale-95">
+                  {s.emoji} {s.label}
                 </a>
               ))}
             </div>
           </div>
         </div>
+
+        {/* Revenue transparency note */}
+        <div className="bg-white/5 border border-white/10 rounded-2xl px-4 py-3 flex items-start gap-3">
+          <span className="text-xl shrink-0">💡</span>
+          <p className="text-gray-400 text-xs leading-relaxed">
+            <strong className="text-white">Free for farmers, always.</strong> ISA FarmTV earns through content partnerships and brand collaborations to fund platform development, free AI tools, and farmer education. Every view helps us grow.
+          </p>
+        </div>
       </div>
 
-      {selected && <VideoDetailModal video={selected} onClose={() => setSelected(null)} />}
+      {/* ── Upcoming live sessions ── */}
+      <LiveSessionsStrip />
+
+      {/* ── Featured video ── */}
+      <div className="mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-extrabold text-gray-800">⭐ Featured This Week</h3>
+          <span className="text-xs text-gray-400">Latest upload: {CHANNEL_STATS.latestUpload}</span>
+        </div>
+        <FeaturedCard video={featured} onOpen={setSelectedVideo} />
+      </div>
+
+      {/* ── Filters ── */}
+      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6">
+        {/* Category pills */}
+        <div className="flex gap-2 flex-wrap mb-3">
+          {CATEGORIES.map(c => (
+            <button key={c.id} onClick={() => setCategory(c.id as VideoCategory | "All")}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all hover:-translate-y-0.5 active:scale-95
+                ${category === c.id
+                  ? "bg-green-600 text-white shadow-sm"
+                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
+              {c.emoji} {c.id}
+            </button>
+          ))}
+        </div>
+
+        {/* Search + platform + sort row */}
+        <div className="flex flex-wrap gap-3 items-center">
+          <input value={search} onChange={e => setSearch(e.target.value)}
+            placeholder="Search videos…"
+            className="flex-1 min-w-[180px] px-4 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-400 hover:border-green-300 transition-colors" />
+
+          <select value={platform} onChange={e => setPlatform(e.target.value as VideoPlatform | "All")}
+            className="px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-400 bg-white cursor-pointer">
+            <option value="All">All Platforms</option>
+            <option value="YouTube">YouTube</option>
+            <option value="TikTok">TikTok</option>
+            <option value="Facebook">Facebook</option>
+          </select>
+
+          <select value={sort} onChange={e => setSort(e.target.value as typeof sort)}
+            className="px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-400 bg-white cursor-pointer">
+            <option value="popular">Most Viewed</option>
+            <option value="latest">Latest First</option>
+            <option value="trending">Trending (Most Liked)</option>
+          </select>
+
+          <span className="text-xs text-gray-400 bg-gray-100 px-3 py-1.5 rounded-full shrink-0">
+            {filtered.length} videos
+          </span>
+        </div>
+      </div>
+
+      {/* ── Video grid ── */}
+      {filtered.length === 0 ? (
+        <div className="text-center py-16">
+          <div className="text-5xl mb-3">🎬</div>
+          <p className="text-gray-500 font-semibold">No videos match your filter</p>
+          <button onClick={() => { setCategory("All"); setPlatform("All"); setSearch(""); }}
+            className="mt-3 text-sm text-green-600 font-semibold hover:underline">Clear filters</button>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-6">
+            {filtered.slice(0, visible).map(v => (
+              <VideoCard key={v.id} video={v} onOpen={setSelectedVideo} />
+            ))}
+          </div>
+
+          {visible < filtered.length && (
+            <div className="text-center mb-8">
+              <button onClick={() => setVisible(n => n + 8)}
+                className="px-8 py-3 bg-white border-2 border-green-300 text-green-700 rounded-xl font-bold text-sm
+                           hover:bg-green-50 hover:border-green-500 hover:-translate-y-0.5 transition-all shadow-sm">
+                Load more videos ({filtered.length - visible} remaining)
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ── Notification capture ── */}
+      <div className="mb-8">
+        <NotificationCapture />
+      </div>
+
+      {/* ── Creator submission ── */}
+      <div className="mb-2">
+        <CreatorSubmit />
+      </div>
+
+      {/* Modal */}
+      {selectedVideo && (
+        <VideoModal video={selectedVideo} onClose={() => setSelectedVideo(null)} />
+      )}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { mockPurchases as PURCHASES } from "@/src/mocks/mockAccount";
+import type { UnifiedOrder, EscrowStatus } from "@/src/lib/orderStore";
 
 const STATUS_STYLE: Record<string, string> = {
   delivered:   "bg-green-100 text-green-700",
@@ -19,8 +21,110 @@ const CAT_COLORS: Record<string, string> = {
 const totalSpent = PURCHASES.reduce((s, p) => s + p.amount, 0);
 
 export default function PurchasesTab() {
+  const [liveOrders, setLiveOrders] = useState<UnifiedOrder[]>([]);
+
+  const loadOrders = async () => {
+    try {
+      const res = await fetch("/api/orders");
+      const data = await res.json();
+      if (data?.ok && Array.isArray(data.orders)) setLiveOrders(data.orders);
+    } catch { /* noop */ }
+  };
+
+  useEffect(() => {
+    void loadOrders();
+  }, []);
+
+  const advanceEscrow = async (orderId: string, escrowStatus: EscrowStatus) => {
+    const res = await fetch("/api/orders", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderId, escrowStatus }),
+    });
+    const data = await res.json();
+    if (data?.ok && data.order) {
+      setLiveOrders(prev => prev.map(o => (o.orderId === orderId ? data.order : o)));
+    }
+  };
+
   return (
     <div className="space-y-5">
+      {/* Live Escrow & Cargo Tracker */}
+      {liveOrders.length > 0 && (
+        <div className="bg-white rounded-2xl border border-indigo-100 shadow-sm overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-indigo-50 bg-indigo-50/40">
+            <div>
+              <h3 className="font-extrabold text-gray-900 text-sm">🔒 Live Escrow &amp; Cargo Tracker</h3>
+              <p className="text-[11px] text-gray-500">Funds stay protected in escrow until delivery is confirmed.</p>
+            </div>
+            <Link href="/marketplace" className="text-xs font-bold text-indigo-600 hover:underline">
+              New Order →
+            </Link>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {liveOrders.map(o => (
+              <div key={o.orderId} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <span className="text-[11px] font-mono font-bold text-gray-500">{o.orderId}</span>
+                    {o.waybillId && (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
+                        🚚 Waybill: {o.waybillId}
+                      </span>
+                    )}
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      o.escrowStatus === "Released to Seller"
+                        ? "bg-emerald-100 text-emerald-700"
+                        : o.escrowStatus === "Disputed"
+                        ? "bg-red-100 text-red-700"
+                        : "bg-amber-100 text-amber-800"
+                    }`}>
+                      {o.escrowStatus}
+                    </span>
+                  </div>
+                  <p className="text-sm font-extrabold text-gray-900">
+                    {o.title} ({o.qty} {o.unit})
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    ₦{o.totalNaira.toLocaleString()} · {o.gateway.toUpperCase()} · {o.state}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap shrink-0">
+                  {o.escrowStatus === "Held in Escrow" && (
+                    <button
+                      type="button"
+                      onClick={() => void advanceEscrow(o.orderId, "Cargo Dispatched")}
+                      className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
+                    >
+                      Dispatch Cargo
+                    </button>
+                  )}
+                  {o.escrowStatus === "Cargo Dispatched" && (
+                    <button
+                      type="button"
+                      onClick={() => void advanceEscrow(o.orderId, "Released to Seller")}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
+                    >
+                      ✓ Confirm Delivery &amp; Release
+                    </button>
+                  )}
+                  {o.escrowStatus !== "Released to Seller" && o.escrowStatus !== "Disputed" && (
+                    <button
+                      type="button"
+                      onClick={() => void advanceEscrow(o.orderId, "Disputed")}
+                      className="px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-bold hover:bg-red-50"
+                    >
+                      Dispute
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Summary */}
       <div className="grid grid-cols-3 gap-4">
         {[

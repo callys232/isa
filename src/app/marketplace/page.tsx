@@ -1,15 +1,14 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Listing, ListingCategory } from "@/src/types/marketplace";
 import { mockListings } from "@/src/mocks/mockMarketplace";
+import type { InventoryItem } from "@/src/lib/inventoryStore";
 import Link from "next/link";
 import MarketplaceHero from "@/src/components/marketplace/MarketplaceHero";
 import ListingGrid from "@/src/components/marketplace/ListingGrid";
 import ListingDetailModal from "@/src/components/marketplace/ListingDetailModal";
 import PostListingModal from "@/src/components/marketplace/PostListingModal";
-import PlanGate from "@/src/components/ui/PlanGate";
-import { usePlan } from "@/src/context/UserContext";
 
 export default function MarketplacePage() {
   const [category, setCategory] = useState<ListingCategory | 'all'>('all');
@@ -17,11 +16,59 @@ export default function MarketplacePage() {
   const [sortBy, setSortBy] = useState('newest');
   const [selected, setSelected] = useState<Listing | null>(null);
   const [showPost, setShowPost] = useState(false);
-  const [showGate, setShowGate] = useState(false);
-  const { isPremium } = usePlan();
+  const [liveInventory, setLiveInventory] = useState<Listing[]>([]);
+
+  const loadInventory = () => {
+    fetch("/api/inventory")
+      .then(r => r.json())
+      .then(data => {
+        if (data?.ok && Array.isArray(data.inventory)) {
+          const mapped: Listing[] = (data.inventory as InventoryItem[])
+            .filter(i => i.available && i.quantity > 0)
+            .map(i => ({
+              id: i.id,
+              title: `${i.product} (Live Stock)`,
+              category: i.product.toLowerCase().includes("catfish") ? "livestock" : "crops",
+              price: i.priceNaira ?? 25000,
+              unit: i.unit,
+              minOrder: 1,
+              availableQty: i.quantity,
+              location: i.location,
+              state: i.location.split(",").pop()?.trim() || "Nigeria",
+              seller: {
+                id: "live-seller",
+                name: "ISA Verified Producer",
+                rating: 4.9,
+                totalSales: 48,
+                verified: true,
+                location: i.location,
+                state: i.location,
+                memberSince: "2024",
+                phone: "+234 800 ISA FARM",
+              },
+              description: `Live stock synced via ${i.source.toUpperCase()} — ${i.quantity} ${i.unit} available now in ${i.location}.`,
+              tags: ["live-stock", i.source, "escrow"],
+              postedAt: i.updatedAt.slice(0, 10),
+              escrow: true,
+              verified: true,
+              rating: 4.9,
+              reviews: 18,
+              status: "active",
+              gradient: "from-emerald-500 to-green-600",
+              emoji: i.emoji ?? "🌾",
+            }));
+          setLiveInventory(mapped);
+        }
+      })
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    loadInventory();
+  }, []);
 
   const filtered = useMemo(() => {
-    let list = [...mockListings];
+    let list = [...liveInventory, ...mockListings];
     if (category !== 'all') list = list.filter(l => l.category === category);
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -36,7 +83,7 @@ export default function MarketplacePage() {
     else if (sortBy === 'price-desc') list.sort((a, b) => b.price - a.price);
     else if (sortBy === 'rating') list.sort((a, b) => b.rating - a.rating);
     return list;
-  }, [category, search, sortBy]);
+  }, [category, search, sortBy, liveInventory]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -88,7 +135,7 @@ export default function MarketplacePage() {
             🌾 Are you a farmer, distributor, or agro-dealer? <span className="font-bold">List your products for free.</span>
           </p>
           <button
-            onClick={() => isPremium ? setShowPost(true) : setShowGate(true)}
+            onClick={() => setShowPost(true)}
             className="px-5 py-2 bg-white text-green-700 rounded-xl text-sm font-bold hover:bg-green-50 transition-all shadow-md shrink-0"
           >
             + Sell on Marketplace
@@ -107,21 +154,8 @@ export default function MarketplacePage() {
       {/* Listing Detail Modal */}
       {selected && <ListingDetailModal listing={selected} onClose={() => setSelected(null)} />}
 
-      {/* Post Listing Modal — Premium only */}
-      {showPost && <PostListingModal onClose={() => setShowPost(false)} />}
-
-      {/* Plan gate modal for non-premium users trying to post */}
-      {showGate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: "rgba(0,0,0,0.6)", backdropFilter: "blur(6px)" }}
-          onClick={() => setShowGate(false)}>
-          <div onClick={e => e.stopPropagation()} className="w-full max-w-md">
-            <PlanGate require="premium" feature="Post a Marketplace Listing" description="List your farm produce, seeds, fertiliser, or equipment for buyers across Nigeria. Available on Premium and Admin plans.">
-              <div className="h-40 bg-green-50 rounded-xl flex items-center justify-center text-4xl">🛒</div>
-            </PlanGate>
-          </div>
-        </div>
-      )}
+      {/* Post Listing Modal — Free for all farmers & sellers */}
+      {showPost && <PostListingModal onClose={() => setShowPost(false)} onCreated={loadInventory} />}
     </div>
   );
 }

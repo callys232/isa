@@ -1,167 +1,421 @@
 "use client";
 
+import { useState, useMemo, useCallback } from "react";
 import Link from "next/link";
-import { useState, useMemo } from "react";
-import { FarmTask, TaskStatus } from "@/src/types/schedule";
+import { FarmTask, ScheduleView, TaskStatus, CATEGORY_META, PRIORITY_META } from "@/src/types/schedule";
+import { mockScheduleTasks, AI_TASK_SUGGESTIONS, TEAM_MEMBERS, FARM_NAMES } from "@/src/mocks/mockSchedule";
 import { usePlan } from "@/src/context/UserContext";
 import GuestGate from "@/src/components/ui/GuestGate";
 import TaskCard from "@/src/components/schedule/TaskCard";
-import CalendarGrid from "@/src/components/schedule/CalendarGrid";
-import ScheduleStats from "@/src/components/schedule/ScheduleStats";
-import AddTaskModal from "@/src/components/schedule/AddTaskModal";
-import AnimatedBackground from "@/src/components/AnimatedBackground";
+import KanbanBoard from "@/src/components/schedule/KanbanBoard";
+import WeekView from "@/src/components/schedule/WeekView";
+import CreateTaskModal from "@/src/components/schedule/CreateTaskModal";
+import TaskDetailDrawer from "@/src/components/schedule/TaskDetailDrawer";
 
-// ── Seed data ──────────────────────────────────────────────────────
-const SEED: FarmTask[] = [
-  {
-    id: 1, title: "Apply NPK fertilizer to Maize field",
-    description: "Use 50kg/ha NPK 15-15-15 on Field A. Water 1h after application.",
-    category: "Fertilizing", priority: "High", status: "Pending",
-    date: "2026-05-19", time: "07:00", farm: "Farm A — Field 1", assignee: "Musa Ibrahim",
-  },
-  {
-    id: 2, title: "Irrigate cassava rows 4–12",
-    description: "Drip irrigation cycle — 45 minutes each row. Check soil moisture after.",
-    category: "Irrigation", priority: "Critical", status: "In Progress",
-    date: "2026-05-19", time: "06:00", farm: "Farm B", assignee: "Chioma Okonkwo",
-  },
-  {
-    id: 3, title: "Inspect tomatoes for early blight",
-    description: "Visual inspection of all 3 tomato beds. Apply copper fungicide if spots found.",
-    category: "Pest Control", priority: "High", status: "Pending",
-    date: "2026-05-20", time: "08:30", farm: "Greenhouse 1",
-  },
-  {
-    id: 4, title: "Transplant pepper seedlings",
-    description: "Move 200 seedlings from nursery trays to Field C rows 1–8.",
-    category: "Planting", priority: "Medium", status: "Pending",
-    date: "2026-05-21", time: "07:30", farm: "Farm C", assignee: "Amaka Eze",
-  },
-  {
-    id: 5, title: "Harvest mature yam tubers — Section B",
-    description: "Use pitchfork, avoid bruising. Sort by size: Grade A (>2kg), Grade B (1–2kg).",
-    category: "Harvesting", priority: "Critical", status: "Pending",
-    date: "2026-05-22", time: "06:30", farm: "Farm A — Section B", assignee: "Ibrahim Garba",
-  },
-  {
-    id: 6, title: "Weekly soil pH test across all fields",
-    description: "Use pH meter on 5 soil samples per field. Target range: 6.0–7.0.",
-    category: "General", priority: "Low", status: "Pending",
-    date: "2026-05-22", farm: "All Farms",
-  },
-  {
-    id: 7, title: "Plant cowpea cover crop — Field D",
-    description: "Broadcast 15kg seed evenly. Rake in lightly. Great for nitrogen fixation.",
-    category: "Planting", priority: "Medium", status: "Pending",
-    date: "2026-05-23", time: "07:00", farm: "Farm D",
-  },
-  {
-    id: 8, title: "Fumigate grain storage — Silo 2",
-    description: "Use Phostoxin tablets — 1 tablet per tonne. Seal silo for 72h.",
-    category: "Pest Control", priority: "Critical", status: "Pending",
-    date: "2026-05-24", time: "09:00", farm: "Storage Facility", assignee: "Tunde Adeyemi",
-  },
-  {
-    id: 9, title: "Repair drip lines on Field B row 6",
-    description: "Two emitters blocked. Replace blocked drip emitters, flush lines.",
-    category: "Irrigation", priority: "High", status: "Overdue",
-    date: "2026-05-16", farm: "Farm B", assignee: "Musa Ibrahim",
-  },
-  {
-    id: 10, title: "Apply weed control — Maize rows",
-    description: "Post-emergence herbicide (Atrazine 1.5L/ha). Avoid spraying on windy days.",
-    category: "General", priority: "Medium", status: "Done",
-    date: "2026-05-18", farm: "Farm A — Field 1", assignee: "Chioma Okonkwo",
-  },
-  {
-    id: 11, title: "Market price check — Tomatoes & Pepper",
-    description: "Visit Bodija market + call 3 offtakers for current prices.",
-    category: "General", priority: "Low", status: "Done",
-    date: "2026-05-18",
-  },
-  {
-    id: 12, title: "Bio-pesticide spray — Vegetable beds",
-    description: "Neem oil solution (2% concentration) on all vegetable beds. Repeat after rain.",
-    category: "Pest Control", priority: "Medium", status: "Pending",
-    date: "2026-05-25", time: "08:00", farm: "Greenhouse 1", assignee: "Amaka Eze",
-  },
-];
-
+// ── Helpers ────────────────────────────────────────────────────────
 function getMonday(d: Date) {
   const dt = new Date(d);
   const day = dt.getDay();
-  const diff = (day === 0 ? -6 : 1 - day);
-  dt.setDate(dt.getDate() + diff);
+  dt.setDate(dt.getDate() + (day === 0 ? -6 : 1 - day));
   dt.setHours(0, 0, 0, 0);
   return dt;
 }
 
-function addDays(d: Date, n: number) {
-  const r = new Date(d);
-  r.setDate(r.getDate() + n);
-  return r;
+const FREE_LIMIT = 5;
+
+const VIEW_OPTS: { id: ScheduleView; label: string; emoji: string }[] = [
+  { id: "today", label: "Today",  emoji: "☀️" },
+  { id: "week",  label: "Week",   emoji: "📅" },
+  { id: "board", label: "Board",  emoji: "🗂" },
+  { id: "list",  label: "List",   emoji: "📋" },
+];
+
+// ── Stats strip ────────────────────────────────────────────────────
+function StatsStrip({ tasks }: { tasks: FarmTask[] }) {
+  const today = new Date().toISOString().split("T")[0];
+  const stats = [
+    { label:"Total",       value: tasks.length,                                              emoji:"📊", color:"text-gray-700",  bg:"bg-gray-50",    border:"border-gray-200" },
+    { label:"Due Today",   value: tasks.filter(t=>t.date===today&&t.status!=="Done").length, emoji:"☀️", color:"text-blue-700",  bg:"bg-blue-50",    border:"border-blue-200" },
+    { label:"In Progress", value: tasks.filter(t=>t.status==="In Progress").length,          emoji:"◑",  color:"text-indigo-700",bg:"bg-indigo-50",  border:"border-indigo-200" },
+    { label:"Overdue",     value: tasks.filter(t=>t.status==="Overdue").length,              emoji:"⚠️", color:"text-red-700",   bg:"bg-red-50",     border:"border-red-200" },
+    { label:"Completed",   value: tasks.filter(t=>t.status==="Done").length,                 emoji:"✅", color:"text-green-700", bg:"bg-green-50",   border:"border-green-200" },
+    { label:"Critical",    value: tasks.filter(t=>t.priority==="Critical"&&t.status!=="Done").length, emoji:"🔴", color:"text-orange-700",bg:"bg-orange-50", border:"border-orange-200" },
+  ];
+  const done = tasks.filter(t=>t.status==="Done").length;
+  const pct  = tasks.length > 0 ? Math.round((done/tasks.length)*100) : 0;
+
+  return (
+    <div className="bg-white border-b border-gray-100 px-4 sm:px-6 py-3">
+      <div className="max-w-7xl mx-auto flex items-center gap-3 overflow-x-auto scrollbar-hide">
+        {stats.map(s => (
+          <div key={s.label}
+            className={`shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl border ${s.bg} ${s.border}
+              hover:shadow-sm hover:-translate-y-0.5 transition-all cursor-default`}>
+            <span className="text-base">{s.emoji}</span>
+            <div>
+              <div className={`font-extrabold text-sm ${s.color}`}>{s.value}</div>
+              <div className="text-[10px] text-gray-400">{s.label}</div>
+            </div>
+          </div>
+        ))}
+        {/* Completion ring */}
+        <div className="shrink-0 ml-auto flex items-center gap-2 pl-3 border-l border-gray-200">
+          <div className="relative w-10 h-10">
+            <svg className="w-10 h-10 -rotate-90" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="15" fill="none" stroke="#f3f4f6" strokeWidth="3" />
+              <circle cx="18" cy="18" r="15" fill="none" stroke="#22c55e" strokeWidth="3"
+                strokeDasharray={`${pct * 0.94} 94`} strokeLinecap="round" />
+            </svg>
+            <div className="absolute inset-0 flex items-center justify-center text-[9px] font-extrabold text-green-700">{pct}%</div>
+          </div>
+          <div className="text-xs text-gray-500 leading-tight">
+            <div className="font-bold text-gray-700">{pct}% Done</div>
+            <div>{done}/{tasks.length} tasks</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
-function fmt(d: Date) {
-  return d.toLocaleDateString("en-NG", { month: "short", day: "numeric" });
+// ── AI Suggestions panel ───────────────────────────────────────────
+function AISuggestionsPanel({ onAdd, onClose }: {
+  onAdd: (t: Omit<FarmTask,"id"|"createdAt">) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="bg-gradient-to-br from-indigo-900 to-blue-800 rounded-2xl p-5 text-white mb-5">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <span className="text-xl">🤖</span>
+          <div>
+            <h3 className="font-extrabold">AI Task Suggestions</h3>
+            <p className="text-blue-300 text-xs">Based on your crops, season & weather</p>
+          </div>
+        </div>
+        <button onClick={onClose} className="text-blue-300 hover:text-white transition-colors text-lg">✕</button>
+      </div>
+      <div className="space-y-2.5">
+        {AI_TASK_SUGGESTIONS.map((s, i) => (
+          <div key={i} className="bg-white/10 backdrop-blur-sm rounded-xl p-3 border border-white/15">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-white leading-tight mb-1">{s.title}</p>
+                <p className="text-xs text-blue-200 leading-relaxed">{s.reason}</p>
+                <div className="flex gap-2 mt-2">
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${CATEGORY_META[s.category].bg} ${CATEGORY_META[s.category].color}`}>
+                    {CATEGORY_META[s.category].emoji} {s.category}
+                  </span>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${PRIORITY_META[s.priority].bg} ${PRIORITY_META[s.priority].color} border ${PRIORITY_META[s.priority].border}`}>
+                    {s.priority}
+                  </span>
+                </div>
+              </div>
+              <button
+                onClick={() => onAdd({
+                  title: s.title, category: s.category, priority: s.priority,
+                  status: "Pending", date: new Date().toISOString().split("T")[0],
+                  recurring: "none", progress: 0, subtasks: [],
+                })}
+                className="shrink-0 px-3 py-1.5 bg-white text-indigo-700 rounded-lg text-xs font-extrabold
+                           hover:bg-indigo-50 hover:shadow-md transition-all active:scale-95">
+                + Add
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
-type Tab = "calendar" | "tasks" | "done";
+// ── List view ──────────────────────────────────────────────────────
+function ListView({ tasks, onSelect, onStatusToggle, selectedId }: {
+  tasks: FarmTask[];
+  onSelect: (t: FarmTask) => void;
+  onStatusToggle: (id: number) => void;
+  selectedId?: number;
+}) {
+  if (tasks.length === 0) return (
+    <div className="flex flex-col items-center py-20 text-center">
+      <span className="text-5xl mb-3">📋</span>
+      <h3 className="font-bold text-gray-600 mb-1">No tasks found</h3>
+      <p className="text-gray-400 text-sm">Try adjusting your filters or create a new task.</p>
+    </div>
+  );
+  return (
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="bg-gray-50 border-b border-gray-100">
+            {["", "Task", "Category", "Priority", "Status", "Date", "Assignee", "Farm"].map(h => (
+              <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-gray-500 whitespace-nowrap">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-50">
+          {tasks.map(task => {
+            const cat  = CATEGORY_META[task.category];
+            const pri  = PRIORITY_META[task.priority];
+            const isDone = task.status === "Done";
+            return (
+              <tr key={task.id}
+                onClick={() => onSelect(task)}
+                className={`hover:bg-green-50 cursor-pointer transition-colors group
+                  ${selectedId === task.id ? "bg-green-50" : ""}
+                  ${isDone ? "opacity-50" : ""}`}>
+                <td className="px-3 py-3" onClick={e => { e.stopPropagation(); onStatusToggle(task.id); }}>
+                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center transition-all hover:scale-110
+                    ${isDone ? "bg-green-500 border-green-500" : "border-gray-300 hover:border-green-400"}`}>
+                    {isDone && <span className="text-white text-[10px] font-bold">✓</span>}
+                  </div>
+                </td>
+                <td className="px-4 py-3">
+                  <p className={`font-semibold text-gray-800 group-hover:text-green-700 line-clamp-1 transition-colors
+                    ${isDone ? "line-through text-gray-400" : ""}`}>
+                    {task.priority === "Critical" && !isDone && (
+                      <span className="inline-block w-1.5 h-1.5 bg-red-500 rounded-full mr-1.5 animate-pulse" />
+                    )}
+                    {task.title}
+                  </p>
+                  {task.subtasks.length > 0 && (
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <div className="h-1 w-16 bg-gray-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-blue-400 rounded-full"
+                          style={{ width: `${(task.subtasks.filter(s=>s.done).length/task.subtasks.length)*100}%` }} />
+                      </div>
+                      <span className="text-[10px] text-gray-400">
+                        {task.subtasks.filter(s=>s.done).length}/{task.subtasks.length}
+                      </span>
+                    </div>
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  <span className={`text-[10px] font-semibold px-2 py-1 rounded-full ${cat.bg} ${cat.color}`}>
+                    {cat.emoji} {task.category}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <span className={`text-[10px] font-bold px-2 py-1 rounded-full border ${pri.bg} ${pri.color} ${pri.border}`}>
+                    {task.priority}
+                  </span>
+                </td>
+                <td className="px-4 py-3">
+                  <span className={`text-[10px] font-semibold px-2 py-1 rounded-full
+                    ${task.status==="Done"?"bg-green-100 text-green-700":task.status==="Overdue"?"bg-red-100 text-red-700":task.status==="In Progress"?"bg-blue-100 text-blue-700":"bg-gray-100 text-gray-600"}`}>
+                    {task.status}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">
+                  {task.date}{task.time && ` ${task.time}`}
+                </td>
+                <td className="px-4 py-3 text-xs text-gray-500">{task.assignee?.split(" ")[0] || "—"}</td>
+                <td className="px-4 py-3 text-xs text-gray-400">{task.farm || "—"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
-const FREE_TASK_LIMIT = 5;
+// ── Today view ─────────────────────────────────────────────────────
+function TodayView({ tasks, onSelect, onStatusToggle, selectedId, onAdd }: {
+  tasks: FarmTask[];
+  onSelect: (t: FarmTask) => void;
+  onStatusToggle: (id: number) => void;
+  selectedId?: number;
+  onAdd: () => void;
+}) {
+  const today    = new Date().toISOString().split("T")[0];
+  const todayTasks   = tasks.filter(t => t.date === today && t.status !== "Done" && t.status !== "Cancelled");
+  const overdueTasks = tasks.filter(t => t.date < today && t.status !== "Done" && t.status !== "Cancelled");
+  const upcomingTasks= tasks.filter(t => t.date > today && t.status !== "Done").slice(0, 3);
 
-export default function SchedulePage() {
-  const { isPremium } = usePlan();
-  const [tasks, setTasks] = useState<FarmTask[]>(SEED);
-  const [tab, setTab] = useState<Tab>("calendar");
-  const [weekStart, setWeekStart] = useState(() => getMonday(new Date()));
-  const [showModal, setShowModal] = useState(false);
-  const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState<TaskStatus | "All">("All");
-  const [selected, setSelected] = useState<FarmTask | null>(null);
-
-  const weekEnd = addDays(weekStart, 6);
-
-  const addTask = (data: Omit<FarmTask, "id">) => {
-    setTasks(prev => [{ ...data, id: Date.now() }, ...prev]);
-    setShowModal(false);
-    setTab("tasks");
+  const greeting = () => {
+    const h = new Date().getHours();
+    if (h < 12) return "Good morning";
+    if (h < 17) return "Good afternoon";
+    return "Good evening";
   };
 
-  const markDone = (id: number) =>
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, status: "Done" as TaskStatus } : t));
+  return (
+    <div className="space-y-6 max-w-2xl mx-auto">
+      {/* Header */}
+      <div className="text-center py-4">
+        <h2 className="text-2xl font-extrabold text-gray-800">{greeting()} 👋</h2>
+        <p className="text-gray-500 text-sm mt-1">
+          {todayTasks.length === 0
+            ? "You're all caught up for today."
+            : `You have ${todayTasks.length} task${todayTasks.length > 1 ? "s" : ""} due today.`}
+        </p>
+      </div>
 
-  const deleteTask = (id: number) =>
-    setTasks(prev => prev.filter(t => t.id !== id));
+      {/* Overdue (urgent) */}
+      {overdueTasks.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-red-500 font-bold text-sm">⚠️ Overdue</span>
+            <span className="text-xs bg-red-100 text-red-600 font-bold px-2 py-0.5 rounded-full">{overdueTasks.length}</span>
+          </div>
+          <div className="space-y-2">
+            {overdueTasks.map(t => (
+              <TaskCard key={t.id} task={t} onSelect={onSelect} onStatusToggle={onStatusToggle} selected={selectedId===t.id} />
+            ))}
+          </div>
+        </div>
+      )}
 
-  const activeTasks = useMemo(() => {
-    let list = tasks.filter(t => t.status !== "Done");
-    if (filterStatus !== "All") list = list.filter(t => t.status === filterStatus);
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(t =>
-        t.title.toLowerCase().includes(q) ||
-        (t.farm ?? "").toLowerCase().includes(q) ||
-        t.category.toLowerCase().includes(q)
-      );
+      {/* Today's tasks */}
+      <div>
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <span className="text-blue-600 font-bold text-sm">☀️ Today</span>
+            <span className="text-xs bg-blue-100 text-blue-600 font-bold px-2 py-0.5 rounded-full">{todayTasks.length}</span>
+          </div>
+          <span className="text-xs text-gray-400">{new Date().toLocaleDateString("en-NG",{weekday:"long",month:"long",day:"numeric"})}</span>
+        </div>
+        {todayTasks.length > 0 ? (
+          <div className="space-y-2">
+            {todayTasks.map(t => (
+              <TaskCard key={t.id} task={t} onSelect={onSelect} onStatusToggle={onStatusToggle} selected={selectedId===t.id} />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-green-50 border border-green-200 rounded-2xl p-8 text-center">
+            <div className="text-4xl mb-2">🌿</div>
+            <p className="text-green-700 font-semibold text-sm">Nothing due today</p>
+            <button onClick={onAdd}
+              className="mt-3 px-4 py-2 bg-green-600 text-white rounded-xl text-xs font-bold hover:bg-green-700 transition-all">
+              + Add a task
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Upcoming preview */}
+      {upcomingTasks.length > 0 && (
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <span className="text-gray-500 font-bold text-sm">🗓 Coming up</span>
+          </div>
+          <div className="space-y-2 opacity-75">
+            {upcomingTasks.map(t => (
+              <TaskCard key={t.id} task={t} onSelect={onSelect} onStatusToggle={onStatusToggle} compact />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Main Page ──────────────────────────────────────────────────────
+export default function SchedulePage() {
+  const { isPremium } = usePlan();
+
+  const [tasks, setTasks]         = useState<FarmTask[]>(mockScheduleTasks);
+  const [view, setView]           = useState<ScheduleView>("today");
+  const [weekStart, setWeekStart] = useState(() => getMonday(new Date()));
+  const [search, setSearch]       = useState("");
+  const [filterCat, setFilterCat] = useState("all");
+  const [filterPri, setFilterPri] = useState("all");
+  const [filterFarm, setFilterFarm] = useState("all");
+  const [filterAssignee, setFilterAssignee] = useState("all");
+  const [showDone, setShowDone]   = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [selected, setSelected]   = useState<FarmTask | null>(null);
+  const [showAI, setShowAI]       = useState(false);
+  const [bulkSelected, setBulkSelected] = useState<number[]>([]);
+  const [showFilters, setShowFilters]   = useState(false);
+  const [quickTask, setQuickTask]       = useState("");
+
+  // Filtered tasks
+  const filtered = useMemo(() => {
+    return tasks.filter(t => {
+      if (!showDone && (t.status === "Done" || t.status === "Cancelled")) return false;
+      if (filterCat  !== "all" && t.category !== filterCat)              return false;
+      if (filterPri  !== "all" && t.priority !== filterPri)              return false;
+      if (filterFarm !== "all" && t.farm !== filterFarm)                 return false;
+      if (filterAssignee !== "all" && t.assignee !== filterAssignee)     return false;
+      if (search.trim()) {
+        const q = search.toLowerCase();
+        return t.title.toLowerCase().includes(q)
+          || t.description?.toLowerCase().includes(q)
+          || t.farm?.toLowerCase().includes(q)
+          || t.assignee?.toLowerCase().includes(q)
+          || t.tags?.some(tag => tag.toLowerCase().includes(q));
+      }
+      return true;
+    });
+  }, [tasks, search, filterCat, filterPri, filterFarm, filterAssignee, showDone]);
+
+  // Actions
+  const addTask = useCallback((data: Omit<FarmTask, "id" | "createdAt">) => {
+    if (!isPremium && tasks.filter(t=>t.status!=="Done").length >= FREE_LIMIT) {
+      alert(`Free plan limit: ${FREE_LIMIT} active tasks. Upgrade to Premium for unlimited tasks.`);
+      return;
     }
-    return list;
-  }, [tasks, filterStatus, search]);
+    const newTask: FarmTask = { ...data, id: Date.now(), createdAt: new Date().toISOString().split("T")[0] };
+    setTasks(prev => [newTask, ...prev]);
+    setShowModal(false);
+    setView("today");
+  }, [tasks, isPremium]);
 
-  const doneTasks = tasks.filter(t => t.status === "Done");
-  const weekTasks = tasks.filter(t => {
-    const s = weekStart.toISOString().slice(0, 10);
-    const e = weekEnd.toISOString().slice(0, 10);
-    return t.date >= s && t.date <= e;
-  });
+  const quickAdd = () => {
+    if (!quickTask.trim()) return;
+    addTask({
+      title: quickTask.trim(), category: "General", priority: "Medium",
+      status: "Pending", date: new Date().toISOString().split("T")[0],
+      recurring: "none", progress: 0, subtasks: [],
+    });
+    setQuickTask("");
+  };
 
-  const tabs: { id: Tab; label: string; count?: number }[] = [
-    { id: "calendar", label: "📅 Calendar" },
-    { id: "tasks",    label: "📋 Task List", count: activeTasks.length },
-    { id: "done",     label: "✅ Completed", count: doneTasks.length },
-  ];
+  const markDone = useCallback((id: number) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, status: "Done", progress: 100 } : t));
+    setSelected(null);
+  }, []);
 
-  const STATUS_OPTIONS: (TaskStatus | "All")[] = ["All", "Pending", "In Progress", "Overdue"];
+  const deleteTask = useCallback((id: number) => {
+    setTasks(prev => prev.filter(t => t.id !== id));
+    if (selected?.id === id) setSelected(null);
+  }, [selected]);
+
+  const toggleStatus = useCallback((id: number) => {
+    setTasks(prev => prev.map(t =>
+      t.id === id
+        ? { ...t, status: t.status === "Done" ? "Pending" : "Done", progress: t.status === "Done" ? 0 : 100 }
+        : t
+    ));
+  }, []);
+
+  const updateProgress = useCallback((id: number, progress: number) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, progress } : t));
+  }, []);
+
+  const toggleSubtask = useCallback((taskId: number, subtaskId: number) => {
+    setTasks(prev => prev.map(t =>
+      t.id === taskId
+        ? { ...t, subtasks: t.subtasks.map(s => s.id === subtaskId ? { ...s, done: !s.done } : s) }
+        : t
+    ));
+  }, []);
+
+  const changeStatus = useCallback((id: number, status: TaskStatus) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, status, progress: status==="Done" ? 100 : t.progress } : t));
+  }, []);
+
+  const bulkMarkDone = () => {
+    setTasks(prev => prev.map(t => bulkSelected.includes(t.id) ? { ...t, status:"Done", progress:100 } : t));
+    setBulkSelected([]);
+  };
+
+  const bulkDelete = () => {
+    setTasks(prev => prev.filter(t => !bulkSelected.includes(t.id)));
+    setBulkSelected([]);
+  };
 
   return (
     <GuestGate
@@ -176,248 +430,190 @@ export default function SchedulePage() {
         "Sync with AI advisor for season-optimised scheduling",
       ]}
     >
-    <div className="min-h-screen bg-gray-50">
-      {!isPremium && (
-        <div className="bg-amber-50 border-b border-amber-100 px-6 py-3 flex items-center justify-between">
-          <span className="text-sm text-amber-700 font-medium">
-            Free plan: {Math.min(tasks.length, FREE_TASK_LIMIT)} of {FREE_TASK_LIMIT} tasks used.
-            Upgrade for unlimited tasks, team assignments &amp; calendar sync.
-          </span>
-          <Link href="/premium" className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700 transition-all shrink-0">
-            Upgrade →
-          </Link>
-        </div>
-      )}
+    <div className="min-h-screen bg-gray-50 flex flex-col">
 
-      {/* ── Hero ── */}
-      <div className="relative bg-gradient-to-br from-green-700 via-emerald-600 to-teal-600 overflow-hidden">
-        <AnimatedBackground variant="green" density="medium" />
-        <div className="relative z-10 max-w-6xl mx-auto px-6 py-12">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full mb-3">
-                <span className="w-2 h-2 bg-green-300 rounded-full animate-pulse" />
-                Smart Farm Planner
-              </div>
-              <h1 className="text-3xl md:text-4xl font-extrabold text-white mb-2">Farm Schedule</h1>
-              <p className="text-green-200 text-sm max-w-md">
-                Plan, track, and complete all your farm activities. Never miss a critical task.
-              </p>
-            </div>
-            <div className="flex flex-col sm:items-end gap-3">
-              <button onClick={() => setShowModal(true)}
-                className="flex items-center gap-2 px-6 py-3 bg-white text-green-700 rounded-xl font-bold text-sm
-                  hover:bg-green-50 hover:shadow-xl hover:-translate-y-1 shadow-lg transition-all duration-200 active:scale-95">
-                <span className="text-xl font-bold leading-none">+</span> New Task
+      {/* ── Sticky toolbar ── */}
+      <div className="bg-white border-b border-gray-100 sticky top-16 z-30">
+        {/* Free plan banner */}
+        {!isPremium && (
+          <div className="bg-amber-50 border-b border-amber-100 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+            <span className="text-xs text-amber-700 font-medium">
+              Free plan: {Math.min(tasks.filter(t=>t.status!=="Done").length, FREE_LIMIT)} of {FREE_LIMIT} active tasks.
+              Upgrade for unlimited tasks, team assignments &amp; recurring schedules.
+            </span>
+            <Link href="/premium"
+              className="shrink-0 px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700 transition-all">
+              Upgrade →
+            </Link>
+          </div>
+        )}
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3 flex-wrap">
+          {/* View switcher */}
+          <div className="flex bg-gray-100 rounded-xl p-1 shrink-0">
+            {VIEW_OPTS.map(v => (
+              <button key={v.id} onClick={() => setView(v.id)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-150
+                  ${view === v.id ? "bg-white text-gray-800 shadow-sm" : "text-gray-500 hover:text-gray-700"}`}>
+                <span>{v.emoji}</span>
+                <span className="hidden sm:inline">{v.label}</span>
               </button>
-              <p className="text-green-300 text-xs">{tasks.length} total tasks · {tasks.filter(t => t.status === "Done").length} completed</p>
-            </div>
+            ))}
           </div>
-        </div>
-      </div>
 
-      <div className="max-w-6xl mx-auto px-6 pb-12">
-
-        {/* Stats */}
-        <div className="mt-6">
-          <ScheduleStats tasks={tasks} />
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-1 mt-6 bg-white rounded-2xl border border-gray-200 shadow-sm p-1">
-          {tabs.map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold flex-1 justify-center transition-all duration-200 active:scale-95
-                ${tab === t.id
-                  ? "bg-blue-600 text-white shadow-md"
-                  : "text-gray-600 hover:bg-gray-100 hover:text-gray-800"}`}>
-              {t.label}
-              {t.count !== undefined && (
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full
-                  ${tab === t.id ? "bg-white/20 text-white" : "bg-gray-200 text-gray-500"}`}>
-                  {t.count}
-                </span>
-              )}
+          {/* Quick-add */}
+          <div className="flex flex-1 min-w-0 gap-2">
+            <input
+              value={quickTask} onChange={e => setQuickTask(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && quickAdd()}
+              placeholder="Quick-add task… (press Enter)"
+              className="flex-1 min-w-0 px-4 py-2 border border-gray-200 rounded-xl text-sm
+                         focus:outline-none focus:ring-2 focus:ring-green-400 hover:border-green-300 transition-all"
+            />
+            <button onClick={() => setShowModal(true)}
+              className="shrink-0 flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-green-600 to-emerald-500
+                         text-white rounded-xl text-sm font-bold hover:from-green-700 hover:to-emerald-600
+                         hover:shadow-md hover:-translate-y-0.5 transition-all shadow-sm active:scale-95">
+              <span className="text-base font-bold">+</span>
+              <span className="hidden sm:inline">New Task</span>
             </button>
-          ))}
+          </div>
+
+          {/* AI suggestions toggle */}
+          <button onClick={() => setShowAI(s => !s)}
+            className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 transition-all
+              ${showAI ? "bg-indigo-600 text-white border-indigo-600" : "border-indigo-200 text-indigo-600 hover:bg-indigo-50"}`}>
+            🤖 <span className="hidden sm:inline">AI Suggestions</span>
+          </button>
+
+          {/* Filters toggle */}
+          <button onClick={() => setShowFilters(s => !s)}
+            className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border-2 transition-all
+              ${showFilters ? "bg-green-600 text-white border-green-600" : "border-gray-200 text-gray-600 hover:bg-gray-50"}`}>
+            ⚙️ <span className="hidden sm:inline">Filters</span>
+            {(filterCat!=="all"||filterPri!=="all"||filterFarm!=="all") && (
+              <span className="w-2 h-2 bg-green-400 rounded-full" />
+            )}
+          </button>
         </div>
 
-        {/* ── Calendar Tab ── */}
-        {tab === "calendar" && (
-          <div className="mt-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-gray-800">
-                Week of {fmt(weekStart)} – {fmt(weekEnd)}
-              </h2>
-              <div className="flex gap-2">
-                <button onClick={() => setWeekStart(d => addDays(d, -7))}
-                  className="px-4 py-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600
-                    hover:border-blue-300 hover:text-blue-600 hover:shadow-sm transition-all duration-150 active:scale-95">
-                  ← Prev
-                </button>
-                <button onClick={() => setWeekStart(getMonday(new Date()))}
-                  className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold
-                    hover:bg-blue-700 hover:shadow-md transition-all duration-150 active:scale-95">
-                  Today
-                </button>
-                <button onClick={() => setWeekStart(d => addDays(d, 7))}
-                  className="px-4 py-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600
-                    hover:border-blue-300 hover:text-blue-600 hover:shadow-sm transition-all duration-150 active:scale-95">
-                  Next →
-                </button>
-              </div>
+        {/* Expanded filters */}
+        {showFilters && (
+          <div className="border-t border-gray-100 px-4 sm:px-6 py-3 bg-gray-50">
+            <div className="max-w-7xl mx-auto flex flex-wrap gap-3 items-center">
+              {/* Search */}
+              <input value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="Search tasks…"
+                className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-green-400 w-40" />
+
+              {/* Category */}
+              <select value={filterCat} onChange={e => setFilterCat(e.target.value)}
+                className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
+                <option value="all">All Categories</option>
+                {Object.keys(CATEGORY_META).map(c => <option key={c} value={c}>{CATEGORY_META[c as keyof typeof CATEGORY_META].emoji} {c}</option>)}
+              </select>
+
+              {/* Priority */}
+              <select value={filterPri} onChange={e => setFilterPri(e.target.value)}
+                className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
+                <option value="all">All Priorities</option>
+                {["Critical","High","Medium","Low"].map(p => <option key={p}>{p}</option>)}
+              </select>
+
+              {/* Farm */}
+              <select value={filterFarm} onChange={e => setFilterFarm(e.target.value)}
+                className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
+                <option value="all">All Farms</option>
+                {FARM_NAMES.map(f => <option key={f}>{f}</option>)}
+              </select>
+
+              {/* Assignee */}
+              <select value={filterAssignee} onChange={e => setFilterAssignee(e.target.value)}
+                className="px-3 py-1.5 border border-gray-200 rounded-lg text-xs bg-white focus:outline-none focus:ring-2 focus:ring-green-400">
+                <option value="all">All Assignees</option>
+                {TEAM_MEMBERS.map(m => <option key={m}>{m}</option>)}
+              </select>
+
+              {/* Show done toggle */}
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)}
+                  className="rounded accent-green-600" />
+                <span className="text-xs text-gray-600 font-medium">Show completed</span>
+              </label>
+
+              {/* Clear */}
+              <button onClick={() => { setSearch(""); setFilterCat("all"); setFilterPri("all"); setFilterFarm("all"); setFilterAssignee("all"); }}
+                className="px-3 py-1.5 text-xs text-red-500 border border-red-200 rounded-lg hover:bg-red-50 transition-all">
+                Clear filters
+              </button>
             </div>
-            <CalendarGrid tasks={tasks} weekStart={weekStart} onTaskClick={setSelected} />
-            <p className="text-xs text-gray-400 text-right">{weekTasks.length} task(s) this week</p>
           </div>
         )}
 
-        {/* ── Task List Tab ── */}
-        {tab === "tasks" && (
-          <div className="mt-6 space-y-4">
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1">
-                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <input value={search} onChange={e => setSearch(e.target.value)}
-                  placeholder="Search tasks, farms, categories…"
-                  className="w-full pl-9 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-white
-                    focus:outline-none focus:ring-2 focus:ring-blue-400 hover:border-blue-300 transition-all" />
-              </div>
-              <div className="flex gap-2 flex-wrap">
-                {STATUS_OPTIONS.map(s => (
-                  <button key={s} onClick={() => setFilterStatus(s)}
-                    className={`px-3 py-2 rounded-xl text-xs font-bold transition-all duration-150 active:scale-95
-                      ${filterStatus === s
-                        ? "bg-blue-600 text-white shadow-md scale-105"
-                        : "bg-white border border-gray-200 text-gray-600 hover:border-blue-300 hover:text-blue-600"}`}>
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {activeTasks.length === 0 ? (
-              <div className="text-center py-16 text-gray-400">
-                <div className="text-5xl mb-3">🌿</div>
-                <p className="font-semibold">No tasks found</p>
-                <p className="text-sm mt-1">
-                  {search || filterStatus !== "All" ? "Try adjusting your filters." : "Create your first task to get started."}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {activeTasks.map(t => (
-                  <TaskCard key={t.id} task={t}
-                    onComplete={markDone}
-                    onDelete={deleteTask}
-                    onClick={() => setSelected(t)} />
-                ))}
-              </div>
-            )}
-            <p className="text-xs text-gray-400 text-right">Showing {activeTasks.length} task(s)</p>
-          </div>
-        )}
-
-        {/* ── Completed Tab ── */}
-        {tab === "done" && (
-          <div className="mt-6 space-y-3">
-            {doneTasks.length === 0 ? (
-              <div className="text-center py-16 text-gray-400">
-                <div className="text-5xl mb-3">✅</div>
-                <p className="font-semibold">No completed tasks yet</p>
-                <p className="text-sm mt-1">Mark tasks as done to see them here.</p>
-              </div>
-            ) : (
-              doneTasks.map(t => (
-                <TaskCard key={t.id} task={t}
-                  onComplete={markDone}
-                  onDelete={deleteTask}
-                  onClick={() => setSelected(t)} />
-              ))
-            )}
+        {/* Bulk action bar */}
+        {bulkSelected.length > 0 && (
+          <div className="border-t border-indigo-200 bg-indigo-50 px-4 sm:px-6 py-2.5 flex items-center gap-3">
+            <span className="text-sm font-semibold text-indigo-700">{bulkSelected.length} selected</span>
+            <button onClick={bulkMarkDone}
+              className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-xs font-bold hover:bg-green-700 transition-all">
+              ✓ Mark Done
+            </button>
+            <button onClick={bulkDelete}
+              className="px-3 py-1.5 bg-red-500 text-white rounded-lg text-xs font-bold hover:bg-red-600 transition-all">
+              🗑 Delete
+            </button>
+            <button onClick={() => setBulkSelected([])}
+              className="text-xs text-indigo-600 hover:underline ml-auto">Cancel</button>
           </div>
         )}
       </div>
 
-      {/* ── Add Task Modal ── */}
+      {/* Stats strip */}
+      <StatsStrip tasks={tasks} />
+
+      {/* ── Main content ── */}
+      <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6">
+        {/* AI suggestions panel */}
+        {showAI && <AISuggestionsPanel onAdd={addTask} onClose={() => setShowAI(false)} />}
+
+        {view === "today" && (
+          <TodayView tasks={filtered} onSelect={setSelected} onStatusToggle={toggleStatus}
+            selectedId={selected?.id} onAdd={() => setShowModal(true)} />
+        )}
+
+        {view === "week" && (
+          <WeekView
+            tasks={filtered} weekStart={weekStart} onSelect={setSelected}
+            onPrevWeek={() => setWeekStart(d => { const nd = new Date(d); nd.setDate(nd.getDate()-7); return nd; })}
+            onNextWeek={() => setWeekStart(d => { const nd = new Date(d); nd.setDate(nd.getDate()+7); return nd; })}
+          />
+        )}
+
+        {view === "board" && (
+          <KanbanBoard tasks={filtered} onSelect={setSelected}
+            onStatusToggle={toggleStatus} selectedId={selected?.id} />
+        )}
+
+        {view === "list" && (
+          <ListView tasks={filtered} onSelect={setSelected}
+            onStatusToggle={toggleStatus} selectedId={selected?.id} />
+        )}
+      </div>
+
+      {/* Task Detail Drawer */}
+      <TaskDetailDrawer
+        task={selected} onClose={() => setSelected(null)}
+        onMarkDone={markDone} onDelete={deleteTask}
+        onUpdateProgress={updateProgress} onToggleSubtask={toggleSubtask}
+        onStatusChange={changeStatus}
+      />
+
+      {/* Create Task Modal */}
       {showModal && (
-        <AddTaskModal onSave={addTask} onClose={() => setShowModal(false)} />
-      )}
-
-      {/* ── Task Detail Side Panel ── */}
-      {selected && (
-        <>
-          <style>{`
-            @keyframes slideRight { from{opacity:0;transform:translateX(100%)} to{opacity:1;transform:translateX(0)} }
-          `}</style>
-          <div className="fixed inset-0 z-50" onClick={() => setSelected(null)}
-            style={{ background: "rgba(0,0,0,0.3)", backdropFilter: "blur(2px)" }}>
-            <div className="absolute right-0 top-0 h-full w-full max-w-md bg-white shadow-2xl overflow-y-auto"
-              style={{ animation: "slideRight 0.25s cubic-bezier(0.16,1,0.3,1)" }}
-              onClick={e => e.stopPropagation()}>
-
-              <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-green-600 to-emerald-600">
-                <div>
-                  <p className="text-green-200 text-xs font-semibold uppercase tracking-wide">Task Detail</p>
-                  <h3 className="text-white font-extrabold text-lg mt-0.5 leading-tight">{selected.title}</h3>
-                </div>
-                <button onClick={() => setSelected(null)}
-                  className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/30 flex items-center justify-center text-white transition-all active:scale-90">
-                  ✕
-                </button>
-              </div>
-
-              <div className="p-6 space-y-5">
-                {selected.description && (
-                  <div>
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Description</p>
-                    <p className="text-sm text-gray-700 leading-relaxed">{selected.description}</p>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  {[
-                    ["Category", selected.category],
-                    ["Priority", selected.priority],
-                    ["Status", selected.status],
-                    ["Date", selected.date + (selected.time ? ` · ${selected.time}` : "")],
-                    ...(selected.farm ? [["Farm", selected.farm]] : []),
-                    ...(selected.assignee ? [["Assignee", selected.assignee]] : []),
-                  ].map(([k, v]) => (
-                    <div key={k as string}>
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wide mb-0.5">{k}</p>
-                      <p className="font-semibold text-gray-800">{v}</p>
-                    </div>
-                  ))}
-                </div>
-
-                {selected.notes && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-                    <p className="text-xs font-bold text-amber-700 uppercase tracking-wide mb-1">Notes</p>
-                    <p className="text-sm text-amber-800">{selected.notes}</p>
-                  </div>
-                )}
-
-                <div className="flex gap-3 pt-2">
-                  {selected.status !== "Done" && (
-                    <button onClick={() => { markDone(selected.id); setSelected(null); }}
-                      className="flex-1 py-3 bg-green-600 text-white rounded-xl text-sm font-bold
-                        hover:bg-green-700 hover:shadow-lg hover:-translate-y-0.5 shadow-md transition-all active:scale-95">
-                      ✓ Mark as Done
-                    </button>
-                  )}
-                  <button onClick={() => { deleteTask(selected.id); setSelected(null); }}
-                    className="px-5 py-3 bg-red-50 text-red-500 border border-red-200 rounded-xl text-sm font-bold
-                      hover:bg-red-500 hover:text-white hover:shadow-md transition-all active:scale-95">
-                    🗑 Delete
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
+        <CreateTaskModal
+          onSave={addTask} onClose={() => setShowModal(false)}
+          defaultDate={new Date().toISOString().split("T")[0]}
+        />
       )}
     </div>
     </GuestGate>

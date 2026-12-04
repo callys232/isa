@@ -1,0 +1,16 @@
+{
+  "name": "ISA Platform — Intelligent Agricultural SaaS",
+  "short_name": "ISA Farm",
+  "description": "AI crop intelligence, rented IoT kits, equipment rentals, and agro marketplace for Nigeria.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#064e3b",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "/isa.png",
+      "sizes": "160x160",
+      "type": "image/png"
+    }
+  ]
+}

@@ -3,9 +3,12 @@
 import Link from "next/link";
 import { mockListings } from "@/src/mocks/mockMarketplace";
 import AnimatedBackground from "@/src/components/AnimatedBackground";
+import { useStandpoint } from "@/src/context/UserContext";
 
 export default function MarketplacePreview() {
+  const { role } = useStandpoint();
   const preview = mockListings.slice(0, 6);
+  const isFarmer = role === "farmer";
 
   return (
     <section className="relative overflow-hidden py-16 px-6 bg-gradient-to-b from-green-50 to-white">
@@ -21,13 +24,23 @@ export default function MarketplacePreview() {
               Buy & Sell Agri Products
             </h2>
             <p className="text-gray-500 mt-1 text-sm">
-              Verified sellers · Escrow-protected payments · Nationwide delivery
+              {isFarmer
+                ? "Sell directly to verified bulk buyers · Escrow-protected payouts"
+                : "Verified sellers · Escrow-protected payments · Nationwide delivery"}
             </p>
           </div>
-          <Link href="/marketplace"
-            className="px-5 py-2.5 bg-green-600 text-white rounded-xl font-bold text-sm hover:bg-green-700 transition-all shadow-md whitespace-nowrap">
-            View All Listings →
-          </Link>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {isFarmer && (
+              <Link href="/marketplace?post=1"
+                className="px-4 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl font-bold text-sm hover:bg-emerald-100 transition-all whitespace-nowrap">
+                + Post Harvest Listing
+              </Link>
+            )}
+            <Link href="/marketplace"
+              className="px-5 py-2.5 bg-green-600 text-white rounded-xl font-bold text-sm hover:bg-green-700 transition-all shadow-md whitespace-nowrap">
+              {isFarmer ? "Browse Market Prices →" : "View All Listings →"}
+            </Link>
+          </div>
         </div>
 
         {/* Listing Cards Preview */}

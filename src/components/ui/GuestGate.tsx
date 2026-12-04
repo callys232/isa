@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/src/context/UserContext";
 import AnimatedBackground from "@/src/components/AnimatedBackground";
+import { BRAND } from "@/src/config/brand";
 
 interface GuestGateProps {
   feature: string;
@@ -14,25 +16,51 @@ interface GuestGateProps {
   renderChildren?: boolean;
 }
 
-const SOCIAL_PROOF = [
-  { emoji: "🌍", stat: "50,000+", label: "Farmers onboarded" },
-  { emoji: "🌾", stat: "₦2B+",    label: "Produce traded" },
-  { emoji: "⭐",  stat: "4.9/5",   label: "Average rating" },
-];
+const SOCIAL_PROOF = BRAND.stats.slice(0, 3).map(s => ({
+  emoji: s.emoji,
+  stat: s.value,
+  label: s.label,
+}));
 
-const TESTIMONIALS = [
-  { quote: "ISA cut my input costs by 30% in the first season.", name: "Emeka N.", role: "Commercial Maize Farmer" },
-  { quote: "Rented a tractor and harvested 3× faster. Game changer.", name: "Fatima B.", role: "Rice Producer, Kano" },
-  { quote: "The AI advisor caught a disease outbreak before I even noticed.", name: "Chukwudi O.", role: "Tomato Farmer, Enugu" },
-];
+const TESTIMONIALS = BRAND.testimonials;
 
 export default function GuestGate({
   feature, tagline, emoji, benefits, children, renderChildren = false,
 }: GuestGateProps) {
   const { loggedIn } = useAuth();
+  const [demoPreview, setDemoPreview] = useState(false);
 
   // Authenticated — render page as normal
   if (loggedIn) return <>{children}</>;
+
+  // Instant Demo Preview — let farmers test before signing up
+  if (demoPreview) {
+    return (
+      <div>
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex items-center justify-between gap-3 flex-wrap text-xs">
+          <span className="text-amber-900 font-semibold">
+            👁️ Demo Preview Mode — exploring <strong>{feature}</strong> with sample data.
+          </span>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/signup"
+              className="px-3 py-1 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 transition-all"
+            >
+              Create Free Account →
+            </Link>
+            <button
+              type="button"
+              onClick={() => setDemoPreview(false)}
+              className="px-2.5 py-1 text-amber-800 hover:underline font-semibold"
+            >
+              Exit Preview
+            </button>
+          </div>
+        </div>
+        {children}
+      </div>
+    );
+  }
 
   // Guest — show branded interstitial
   return (
@@ -94,7 +122,7 @@ export default function GuestGate({
 
             {/* Testimonial */}
             {(() => {
-              const t = TESTIMONIALS[Math.floor(Math.random() * TESTIMONIALS.length)];
+              const t = TESTIMONIALS[feature.length % TESTIMONIALS.length];
               return (
                 <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/15">
                   <p className="text-green-100 text-sm italic leading-relaxed mb-3">
@@ -149,9 +177,26 @@ export default function GuestGate({
               className="flex items-center justify-center w-full py-3.5 rounded-xl font-bold text-sm
                          border-2 border-gray-200 text-gray-700
                          hover:border-green-400 hover:text-green-700 hover:bg-green-50
-                         active:scale-95 transition-all duration-200 mb-6">
+                         active:scale-95 transition-all duration-200 mb-3">
               I already have an account — Log In
             </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                void fetch("/api/auth/session", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ name: "Demo Farmer", role: "farmer", plan: "free" }),
+                }).catch(() => {});
+                setDemoPreview(true);
+              }}
+              className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold text-xs
+                         bg-amber-50 text-amber-800 border border-amber-200
+                         hover:bg-amber-100 transition-all mb-6"
+            >
+              👁️ Try Instant Demo Preview (No Sign-Up Needed)
+            </button>
 
             {/* Divider */}
             <div className="flex items-center gap-3 mb-6">
@@ -165,7 +210,7 @@ export default function GuestGate({
               {[
                 { emoji: "🛒", label: "Browse Marketplace", href: "/marketplace" },
                 { emoji: "🚜", label: "Browse Rentals",     href: "/marketplace/rentals" },
-                { emoji: "🌿", label: "AI Crop Advisor",    href: "/ai-advisor" },
+                { emoji: "🌿", label: "AI Hub & Advisor",   href: "/aiassistant" },
                 { emoji: "📰", label: "Awareness Hub",      href: "/awareness" },
               ].map(a => (
                 <Link key={a.href} href={a.href}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Premuim from "@/src/components/premuim/premuim";
+import PricingPlans from "@/src/components/premium/PricingPlans";
 
 export const metadata: Metadata = {
   title: "Pricing & Plans — ISA Platform",
@@ -13,5 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function PremiumPage() {
-  return <Premuim />;
+  return <PricingPlans />;
 }

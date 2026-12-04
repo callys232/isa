@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import AnimatedBackground from "@/src/components/AnimatedBackground";
 import CommandCard from "@/src/components/aiassistant/CommandCard";
 import SmartSearch from "@/src/components/aiassistant/SmartSearch";
@@ -12,8 +13,7 @@ import YieldPredictor from "@/src/components/ai-advisor/YieldPredictor";
 import PriceForecaster from "@/src/components/ai-advisor/PriceForecaster";
 import FarmIntelligence from "@/src/components/aiassistant/FarmIntelligence";
 import OnboardingAgent from "@/src/components/aiassistant/OnboardingAgent";
-import { usePlan } from "@/src/context/UserContext";
-import GuestGate from "@/src/components/ui/GuestGate";
+import { usePlan, useAuth } from "@/src/context/UserContext";
 
 // ── AI Advisor sub-tabs ──────────────────────────────────────────────
 const ADVISOR_TABS = [
@@ -36,11 +36,85 @@ const COMMANDS = [
 
 type HubTab = "hub" | "advisor" | "intel" | "guide";
 
+const LOCKED_TAB_META: Record<string, { emoji: string; title: string; desc: string }> = {
+  hub:     { emoji:"🏠", title:"Command Center",    desc:"Access quick actions, the full platform overview, and your activity feed." },
+  advisor: { emoji:"🌿", title:"AI Farm Advisor",   desc:"Get crop recommendations, identify pests from photos, model yield, and forecast prices." },
+  intel:   { emoji:"🌾", title:"Farm Intelligence", desc:"One combined AI report: crop rankings, pest alerts, fertilizer plans, equipment guide, and yield estimate." },
+};
+
+function GuestTabPrompt({ tabId, onBack }: { tabId: string; onBack: () => void }) {
+  const meta = LOCKED_TAB_META[tabId] ?? { emoji:"🔒", title:"Feature", desc:"This feature requires an account." };
+  return (
+    <div className="max-w-2xl mx-auto px-6 py-16 text-center">
+      <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-green-100 to-emerald-200 rounded-3xl text-5xl mb-6 shadow-md">
+        {meta.emoji}
+      </div>
+      <h2 className="text-2xl font-extrabold text-gray-800 mb-2">Sign up to access {meta.title}</h2>
+      <p className="text-gray-500 text-base mb-2 max-w-md mx-auto leading-relaxed">{meta.desc}</p>
+      <p className="text-gray-400 text-sm mb-8">Create a free account in 30 seconds — no credit card needed.</p>
+
+      <div className="flex flex-col sm:flex-row gap-3 justify-center mb-6">
+        <Link href="/signup"
+          className="px-8 py-3.5 bg-gradient-to-r from-green-600 to-emerald-500 text-white rounded-xl font-extrabold text-sm
+                     hover:from-green-700 hover:to-emerald-600 hover:shadow-xl hover:-translate-y-0.5
+                     transition-all duration-200 shadow-lg active:scale-95">
+          🌱 Create Free Account
+        </Link>
+        <Link href="/login"
+          className="px-8 py-3.5 border-2 border-gray-200 text-gray-700 rounded-xl font-bold text-sm
+                     hover:border-green-400 hover:text-green-700 hover:bg-green-50 hover:-translate-y-0.5
+                     transition-all duration-200 active:scale-95">
+          Log In
+        </Link>
+      </div>
+
+      <button onClick={onBack}
+        className="text-sm text-green-600 font-semibold hover:underline transition-colors">
+        ← Back to Get Started Guide
+      </button>
+
+      {/* Feature preview tease */}
+      <div className="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4 text-left">
+        {[
+          { emoji:"✅", label:"Free", items:["Plant Advisor", "Pest Detector", "Onboarding Guide", "Marketplace browsing"] },
+          { emoji:"⭐", label:"Premium", items:["Yield Predictor", "Price Forecaster", "Farm Intelligence", "Unlimited AI queries"] },
+          { emoji:"🔑", label:"All Plans", items:["Command Center", "Quick actions", "Activity feed", "Platform overview"] },
+        ].map(tier => (
+          <div key={tier.label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4">
+            <p className="text-xs font-extrabold text-gray-500 uppercase tracking-wide mb-2">{tier.emoji} {tier.label}</p>
+            <ul className="space-y-1">
+              {tier.items.map(item => (
+                <li key={item} className="text-xs text-gray-600 flex items-center gap-1.5">
+                  <span className="text-green-500 font-bold">✓</span>{item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function AIAssistantPage() {
   const { isPremium, plan } = usePlan();
-  const [hubTab, setHubTab]         = useState<HubTab>("guide");
-  const [advisorTab, setAdvisorTab] = useState("plant");
-  const [lastCommand, setLastCommand] = useState<string | null>(null);
+  const { loggedIn } = useAuth();
+
+  // Guests always start on "guide". Clicking a locked tab shows GuestTabPrompt inline.
+  const [hubTab,        setHubTab]        = useState<HubTab>("guide");
+  const [guestPromptTab, setGuestPromptTab] = useState<string | null>(null);
+  const [advisorTab,    setAdvisorTab]    = useState("plant");
+  const [lastCommand,   setLastCommand]   = useState<string | null>(null);
+
+  const handleTabClick = (id: HubTab) => {
+    if (!loggedIn && id !== "guide") {
+      setGuestPromptTab(id);   // show sign-up prompt
+      setHubTab(id);           // visually select it so the tab highlights
+      return;
+    }
+    setGuestPromptTab(null);
+    setHubTab(id);
+  };
 
   const handleCommand = (cmd: string) => {
     setLastCommand(cmd);
@@ -48,18 +122,6 @@ export default function AIAssistantPage() {
   };
 
   return (
-    <GuestGate
-      feature="AI Farm Intelligence Hub"
-      tagline="Your personal AI agronomist — crop advice, pest diagnosis, yield modeling, price forecasting, and real-time farm intelligence in one place."
-      emoji="🤖"
-      benefits={[
-        "AI planting recommendations tailored to your location and season",
-        "Instant pest and disease identification from a photo",
-        "Yield predictor with input-level scenario modeling",
-        "30/60/90-day crop price forecasting",
-        "Full farm intelligence reports with market and climate data",
-      ]}
-    >
     <div className="min-h-screen bg-gray-50">
 
       {/* ── Hero ── */}
@@ -113,7 +175,7 @@ export default function AIAssistantPage() {
               { id: "advisor" as HubTab, label: "🌿 AI Farm Advisor",   desc: "Crop advice & pest detection"                },
               { id: "intel"   as HubTab, label: "🌾 Farm Intelligence", desc: "Full agro report"                            },
             ].map(t => (
-              <button key={t.id} onClick={() => setHubTab(t.id)}
+              <button key={t.id} onClick={() => handleTabClick(t.id)}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap
                   transition-all duration-200 active:scale-95
                   ${hubTab === t.id
@@ -129,14 +191,21 @@ export default function AIAssistantPage() {
         </div>
       </div>
 
-      {/* ── Onboarding / Get Started tab ── */}
-      {hubTab === "guide" && (
+      {/* ── Guest prompt — replaces tab content when not signed in ── */}
+      {guestPromptTab && !loggedIn && (
+        <GuestTabPrompt tabId={guestPromptTab} onBack={() => { setGuestPromptTab(null); setHubTab("guide"); }} />
+      )}
+
+      {/* ── Onboarding / Get Started tab — always visible, including for guests ── */}
+      {hubTab === "guide" && !guestPromptTab && (
         <div className="max-w-7xl mx-auto px-6 py-10">
           <div className="mb-6">
             <h2 className="text-xl font-extrabold text-gray-800 mb-1">🎓 Get Started with ISA</h2>
             <p className="text-sm text-gray-500">
-              {plan === "free"
-                ? "You're on the Free plan. Use this guide to explore the platform and discover what's available to you."
+              {!loggedIn
+                ? "Explore everything ISA has to offer. Sign up for free to start using these tools."
+                : plan === "free"
+                ? "You're on the Free plan. Use this guide to explore the platform and discover what's available."
                 : "Your guide to getting the most out of every ISA feature."}
             </p>
           </div>
@@ -145,7 +214,7 @@ export default function AIAssistantPage() {
       )}
 
       {/* ── Command Center tab ── */}
-      {hubTab === "hub" && (
+      {hubTab === "hub" && !guestPromptTab && (
         <div className="max-w-7xl mx-auto px-6 py-10">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
@@ -218,7 +287,7 @@ export default function AIAssistantPage() {
       )}
 
       {/* ── AI Advisor tab ── */}
-      {hubTab === "advisor" && (
+      {hubTab === "advisor" && !guestPromptTab && (
         <div className="bg-gradient-to-b from-green-50 via-white to-blue-50 min-h-screen">
 
           {/* Advisor hero strip */}
@@ -326,7 +395,7 @@ export default function AIAssistantPage() {
       )}
 
       {/* ── Farm Intelligence tab ── */}
-      {hubTab === "intel" && (
+      {hubTab === "intel" && !guestPromptTab && (
         <div className="bg-gray-50 min-h-screen">
           <div className="relative bg-gradient-to-br from-green-700 via-emerald-600 to-teal-700 py-10 px-6 text-center overflow-hidden">
             <AnimatedBackground variant="green" density="medium" />
@@ -348,7 +417,7 @@ export default function AIAssistantPage() {
       )}
 
       {/* ── Bottom CTA (hub tab only) ── */}
-      {hubTab === "hub" && (
+      {hubTab === "hub" && !guestPromptTab && (
         <section className="bg-gradient-to-r from-indigo-600 via-blue-600 to-blue-700 py-12 px-6 text-center relative overflow-hidden">
           <AnimatedBackground variant="blue" density="light" className="opacity-30" />
           <div className="relative z-10 max-w-2xl mx-auto">
@@ -370,6 +439,5 @@ export default function AIAssistantPage() {
         </section>
       )}
     </div>
-    </GuestGate>
   );
 }

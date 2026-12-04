@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { mockRentals } from "@/src/mocks/mockRentals";
+import { useStandpoint } from "@/src/context/UserContext";
 
 const FEATURED = mockRentals.filter(r => r.featured).slice(0, 4);
 
@@ -15,6 +16,9 @@ const HIGHLIGHTS = [
 ];
 
 export default function RentalPreview() {
+  const { role } = useStandpoint();
+  const isOwner = role === "equipment_owner";
+
   return (
     <section className="py-16 px-6 bg-gradient-to-b from-white to-gray-50">
       <div className="max-w-7xl mx-auto">
@@ -34,11 +38,27 @@ export default function RentalPreview() {
               <strong className="text-gray-700"> Daily · Weekly · Monthly.</strong> Verified providers across 36 states.
             </p>
           </div>
-          <Link href="/marketplace/rentals"
-            className="shrink-0 px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-500 text-white rounded-xl font-bold text-sm
-                       hover:from-green-700 hover:to-emerald-600 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 shadow-md">
-            Browse All Equipment →
-          </Link>
+          <div className="flex items-center gap-3 flex-wrap shrink-0">
+            {isOwner ? (
+              <>
+                <Link href="/marketplace/rentals/my-rentals"
+                  className="px-5 py-3 bg-white text-green-700 border border-green-300 rounded-xl font-bold text-sm hover:bg-green-50 transition-all">
+                  Manage My Rentals
+                </Link>
+                <Link href="/marketplace/rentals/list-equipment"
+                  className="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-xl font-bold text-sm
+                             hover:from-amber-600 hover:to-orange-700 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 shadow-md">
+                  List Your Equipment →
+                </Link>
+              </>
+            ) : (
+              <Link href="/marketplace/rentals"
+                className="shrink-0 px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-500 text-white rounded-xl font-bold text-sm
+                           hover:from-green-700 hover:to-emerald-600 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 shadow-md">
+                Browse All Equipment →
+              </Link>
+            )}
+          </div>
         </div>
 
         {/* Category quick links */}

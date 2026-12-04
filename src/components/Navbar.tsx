@@ -4,7 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import Image from "next/image";
-import { useAuth } from "@/src/context/UserContext";
+import { useAuth, useLocale, Locale } from "@/src/context/UserContext";
+import { STANDPOINT_LIST } from "@/src/config/standpoints";
+import { LOCALE_OPTIONS } from "@/src/config/i18n";
 
 const NAV_LINKS = [
   { name: "Home",        href: "/" },
@@ -27,7 +29,8 @@ const PLAN_BADGE: Record<string, { label: string; cls: string }> = {
 export default function Navbar() {
   const pathname = usePathname();
   const router   = useRouter();
-  const { loggedIn, profile, plan, logout } = useAuth();
+  const { loggedIn, profile, plan, standpoint, role, setRole, logout } = useAuth();
+  const { locale, setLocale } = useLocale();
   const [isOpen,    setIsOpen]    = useState(false);
   const [userOpen,  setUserOpen]  = useState(false);
 
@@ -67,8 +70,18 @@ export default function Navbar() {
             })}
           </div>
 
-          {/* Right: auth */}
-          <div className="hidden md:flex items-center gap-3">
+          {/* Right: language + auth */}
+          <div className="hidden md:flex items-center gap-2.5">
+            <select
+              aria-label="Select language"
+              value={locale}
+              onChange={e => setLocale(e.target.value as Locale)}
+              className="text-[11px] font-bold text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-green-400"
+            >
+              {LOCALE_OPTIONS.map(opt => (
+                <option key={opt.id} value={opt.id}>{opt.short}</option>
+              ))}
+            </select>
             {loggedIn ? (
               <div className="relative">
                 <button
@@ -84,7 +97,12 @@ export default function Navbar() {
                   </div>
                   <div className="text-left">
                     <p className="text-xs font-bold text-gray-800 leading-none">{profile.name || "My Account"}</p>
-                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${badge.cls}`}>{badge.label}</span>
+                    <div className="flex items-center gap-1 mt-0.5">
+                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${standpoint.badgeClass}`}>
+                        {standpoint.emoji} {standpoint.shortLabel}
+                      </span>
+                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${badge.cls}`}>{badge.label}</span>
+                    </div>
                   </div>
                   <svg className={`w-3 h-3 text-gray-400 transition-transform ${userOpen ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -97,8 +115,27 @@ export default function Navbar() {
                     style={{ animation:"fadeDown 0.15s ease" }}>
                     <style>{`@keyframes fadeDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}`}</style>
                     <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
-                      <p className="text-xs font-bold text-gray-800 truncate">{profile.name || profile.email || "Farmer"}</p>
-                      <p className="text-[10px] text-gray-400 truncate">{profile.email}</p>
+                      <p className="text-xs font-bold text-gray-800 truncate">{profile.name || profile.email || standpoint.label}</p>
+                      <p className="text-[10px] text-gray-400 truncate">{profile.email || standpoint.label}</p>
+                      <div className="mt-2">
+                        <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400 mb-1">Viewpoint</p>
+                        <div className="grid grid-cols-2 gap-1">
+                          {STANDPOINT_LIST.map(sp => (
+                            <button
+                              key={sp.id}
+                              type="button"
+                              onClick={() => setRole(sp.id)}
+                              className={`text-[10px] font-semibold px-2 py-1 rounded-lg border text-left truncate transition-all ${
+                                role === sp.id
+                                  ? "border-green-500 bg-green-50 text-green-700"
+                                  : "border-gray-200 text-gray-600 hover:border-green-300"
+                              }`}
+                            >
+                              {sp.emoji} {sp.shortLabel}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     </div>
                     {[
                       { emoji:"📊", label:"My Account",    href:"/account" },

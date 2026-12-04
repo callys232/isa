@@ -14,22 +14,41 @@ export default function LoginPage() {
   const [showPw, setShowPw]     = useState(false);
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState("");
+  const [resetHint, setResetHint] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!email || !password) { setError("Please fill in all fields."); return; }
     setLoading(true);
-    // Demo: derive plan from email pattern; wire to real backend here
-    setTimeout(() => {
-      const isAdmin   = email.includes("admin");
-      const isPremium = email.includes("premium");
-      const plan = isAdmin ? "admin" : isPremium ? "premium" : "free";
-      setPlan(plan);
-      login({ email, name: email.split("@")[0] });
-      setLoading(false);
+    try {
+      const res = await fetch("/api/auth/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "login", email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok || !data.session) {
+        setError(data?.error || "Invalid email/phone or password.");
+        setLoading(false);
+        return;
+      }
+      setPlan(data.session.plan ?? "free");
+      login(
+        {
+          email: data.session.email || email,
+          phone: data.session.phone || "",
+          name: data.session.name || email.split("@")[0],
+          role: data.session.role,
+        },
+        true
+      );
       router.push("/account");
-    }, 1200);
+    } catch {
+      setError("Network error while signing in. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const inp = "w-full px-4 py-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 hover:border-blue-300 transition-all duration-150";
@@ -66,13 +85,13 @@ export default function LoginPage() {
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Email address</label>
+              <label className="block text-xs font-semibold text-gray-600 mb-1.5">Email or Phone Number</label>
               <input
-                type="email"
+                type="text"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
+                placeholder="you@example.com or +234 803 xxx xxxx"
+                autoComplete="username"
                 className={inp}
               />
             </div>
@@ -80,7 +99,11 @@ export default function LoginPage() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="text-xs font-semibold text-gray-600">Password</label>
-                <button type="button" className="text-xs text-blue-600 hover:text-blue-700 font-semibold hover:underline transition-colors">
+                <button
+                  type="button"
+                  onClick={() => setResetHint(h => !h)}
+                  className="text-xs text-blue-600 hover:text-blue-700 font-semibold hover:underline transition-colors"
+                >
                   Forgot password?
                 </button>
               </div>
@@ -102,6 +125,12 @@ export default function LoginPage() {
                   {showPw ? "🙈" : "👁"}
                 </button>
               </div>
+              {resetHint && (
+                <p className="text-[11px] text-blue-700 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2 mt-2">
+                  Need a password reset? Contact ISA Field Support on WhatsApp or via{" "}
+                  <Link href="/contact" className="underline font-bold">Contact Us</Link>.
+                </p>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
